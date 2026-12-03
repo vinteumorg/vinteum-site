@@ -1,4 +1,4 @@
-import {getSignupNewsletters} from './contract.js';
+import {getSignupNewsletters, getCommentSignupLabels} from './contract.js';
 
 const discussion = document.querySelector('#discussion');
 if (discussion) {
@@ -106,7 +106,7 @@ if (discussion) {
             const response = await fetch('/members/api/send-magic-link/', {
                 method: 'POST', credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({email, emailType: mode, newsletters, integrityToken, redirect: returnUrl.href}),
+                body: JSON.stringify({email, emailType: mode, newsletters, labels: mode === 'signup' ? getCommentSignupLabels(window.location.search, discussion.dataset.postSlug) : undefined, integrityToken, redirect: returnUrl.href}),
             });
             if (!response.ok) throw new Error('Email request rejected');
             authStatus.textContent = 'Check your inbox and confirm your email, then reload this discussion. New accounts include newsletter emails; you can stop those emails after signing in without losing access to comments.';

@@ -28,6 +28,21 @@ Do not change the signup defaults to `false` to use this implementation. At leas
 
 Email confirmation opens the native Ghost page in the email's browsing context. Return to the article and use **I have confirmed my email · reload discussion**, or reopen the discussion. There is also an external-tab fallback when framing or browser cookie policy prevents embedding.
 
+## Signup attribution
+
+Confirmed new members receive these Ghost member labels:
+
+- `signup:comments`: the entry point, distinct from `signup:footer` and `signup:newsletter-page` supplied by the form flow.
+- `signup-page:/blog/<slug>`: the article where signup occurred, with no query or fragment.
+- `signup-source:<source>`: the first captured UTM source in this tab, otherwise the external referrer hostname or `direct`. If context is missing, use `unknown` rather than guessing.
+- Optional `signup-medium:<medium>`, `signup-campaign:<campaign>` and `signup-referrer:<hostname>`.
+
+Filter members by the placement label in Ghost to compare entry points. Combine that with active newsletter subscription when counting current subscribers; labels describe acquisition, not current subscription state. Legacy members are not backfilled from guesses. Native Ghost applies signup labels only when creating a confirmed member: logging in or using the signup CTA with an existing email must preserve the original labels and newsletter preferences.
+
+Acquisition is captured once per browser tab in sessionStorage; the conversion page is read at the actual CTA. This is first-visit attribution within a tab, not cross-device or cross-session identity tracking. Storage/referrer/UTM restrictions can reduce attribution detail. There are no tracking cookies, email analytics events or full referrer URLs. The Next iframe/fallback link carries only bounded, allowlisted acquisition dimensions. These fields are marketing hints supplied by the client, not authorization or proof of a visitor's identity.
+
+The native theme's `assets/signup-attribution.js` is generated from `src/lib/newsletter/signup-attribution.ts`, the same helper used by site forms. After editing that helper, run `node scripts/build-comments-attribution.mjs` and ship the updated theme. `tests/comments-attribution-privacy.test.mjs` detects source/generated drift and sensitive-field leakage.
+
 ## Validation
 
 ```sh

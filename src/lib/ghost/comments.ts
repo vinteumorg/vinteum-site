@@ -19,9 +19,15 @@ export function getCommentsOrigin(env: CommentsEnvironment = {
 }
 
 /** Never forward article query strings, credentials, or arbitrary paths to Ghost. */
-export function buildCommentsUrl(origin: string, slug: string): string | null {
+export function buildCommentsUrl(origin: string, slug: string, visit?: { source: string; medium?: string; campaign?: string; referrer?: string }): string | null {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) return null;
-    return new URL(`/${slug}/?vinteum_comments=1`, origin).href;
+    const url = new URL(`/${slug}/?vinteum_comments=1`, origin);
+    for (const key of ["source", "medium", "campaign", "referrer"] as const) {
+        const value = visit?.[key];
+        const safe = key === "referrer" ? /^(?=.{1,100}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/ : /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+        if (typeof value === "string" && safe.test(value)) url.searchParams.set(`signup_${key}`, value);
+    }
+    return url.href;
 }
 
 export function getCommentsFrameHeight(data: unknown): number | null {

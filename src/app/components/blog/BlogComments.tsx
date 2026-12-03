@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { buildCommentsUrl, getCommentsFrameHeight } from "@/lib/ghost/comments";
+import { readSignupAttribution, type SignupAttribution } from "@/lib/newsletter/signup-attribution";
 
 /** Ghost owns membership, cookies, comments and moderation inside its own frontend. */
 export function BlogComments({ origin, slug }: { origin: string; slug: string }) {
@@ -12,7 +13,8 @@ export function BlogComments({ origin, slug }: { origin: string; slug: string })
     const [attempt, setAttempt] = useState(0);
     const [state, setState] = useState<"loading" | "ready" | "error">("loading");
     const [height, setHeight] = useState(480);
-    const src = buildCommentsUrl(origin, slug);
+    const [attribution, setAttribution] = useState<SignupAttribution | null>(null);
+    const src = buildCommentsUrl(origin, slug, attribution ?? undefined);
 
     useEffect(() => {
         if (!opened || !src) return;
@@ -46,7 +48,10 @@ export function BlogComments({ origin, slug }: { origin: string; slug: string })
             <h2 id="blog-comments-title" className="font-rethink-sans text-2xl text-foreground">{t("blog.comments.title")}</h2>
             <p className="mt-3 max-w-xl font-poppins text-sm leading-relaxed text-foreground/70">{t("blog.comments.description")}</p>
             {!opened ? (
-                <button type="button" className="mt-5 min-h-11 rounded-lg bg-primary px-5 py-3 font-poppins text-sm text-btn-primary-text hover:bg-primary-hover" onClick={() => setOpened(true)}>
+                <button type="button" className="mt-5 min-h-11 rounded-lg bg-primary px-5 py-3 font-poppins text-sm text-btn-primary-text hover:bg-primary-hover" onClick={() => {
+                    setAttribution(readSignupAttribution("comments"));
+                    setOpened(true);
+                }}>
                     {t("blog.comments.load")}
                 </button>
             ) : (

@@ -28,6 +28,8 @@ test('only a configured HTTPS origin or loopback development origin is accepted'
 test('discussion URLs keep the Ghost post slug and use an explicit bridge marker',()=>{
  assert.equal(typeof implementation.buildCommentsUrl,'function');
  assert.equal(implementation.buildCommentsUrl('https://blog.example.org','bitcoin-privacy'),'https://blog.example.org/bitcoin-privacy/?vinteum_comments=1');
+ const src=implementation.buildCommentsUrl('https://blog.example.org','bitcoin-privacy',{source:'linkedin',medium:'social',campaign:'deep-dive',referrer:'www.linkedin.com'});
+ assert.equal(src,'https://blog.example.org/bitcoin-privacy/?vinteum_comments=1&signup_source=linkedin&signup_medium=social&signup_campaign=deep-dive&signup_referrer=www.linkedin.com');
  for(const slug of ['', '../admin','a/b','a?token=secret','%2e%2e','bad#fragment'])assert.equal(implementation.buildCommentsUrl('https://blog.example.org',slug),null);
 });
 
@@ -46,7 +48,7 @@ function loadCommentsComponent(locale='en'){
  const source=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const loadedModule={exports:{}};const nodeRequire=createRequire(import.meta.url);
  const context={useLanguage:()=>({locale:locale==='pt'?'BR':'EN',t:key=>key.split('.').reduce((value,k)=>value?.[k],messages)??key})};
- new Function('require','module','exports',source)(id=>id==='@/contexts/LanguageContext'?context:id==='@/lib/ghost/comments'?implementation:nodeRequire(id),loadedModule,loadedModule.exports);
+ new Function('require','module','exports',source)(id=>id==='@/contexts/LanguageContext'?context:id==='@/lib/ghost/comments'?implementation:id==='@/lib/newsletter/signup-attribution'?nodeRequire('../src/lib/newsletter/signup-attribution.ts'):nodeRequire(id),loadedModule,loadedModule.exports);
  return loadedModule.exports.BlogComments;
 }
 
@@ -64,6 +66,13 @@ test('signup explicitly includes the default newsletters and refuses unknown con
  assert.deepEqual(getSignupNewsletters([{name:'Vinteum',subscribe_on_signup:true}]),[{name:'Vinteum'}]);
  assert.deepEqual(getSignupNewsletters([{name:'Vinteum',subscribe_on_signup:true},{name:'Optional',subscribe_on_signup:false}]),[{name:'Vinteum'}]);
  for(const newsletters of [null,{},[],[{name:'Other',subscribe_on_signup:false}],[{subscribe_on_signup:true}],[{name:'Vinteum',subscribe_on_signup:'true'}]])assert.equal(getSignupNewsletters(newsletters),null);
+});
+
+test('native comment signup uses the same bounded attribution labels as site forms',async()=>{
+ const {getCommentSignupLabels}=await import('../deploy/ghost-comments-theme/assets/contract.js');
+ assert.equal(typeof getCommentSignupLabels,'function');
+ assert.deepEqual(getCommentSignupLabels('?signup_source=linkedin&signup_campaign=deep-dive&token=secret&email=private@example.org','bitcoin-privacy'),['signup:comments','signup-page:/blog/bitcoin-privacy','signup-source:linkedin','signup-campaign:deep-dive']);
+ assert.deepEqual(getCommentSignupLabels('?signup_source=private@example.org&signup_referrer=https://secret.example/path','bitcoin-privacy'),['signup:comments','signup-page:/blog/bitcoin-privacy','signup-source:unknown']);
 });
 
 test('signup copy discloses newsletter enrollment and offers independent opt-out',()=>{
