@@ -727,6 +727,18 @@
         }
     },
     "blog": {
+        "comments": {
+            "title": "Discussion",
+            "description": "Ask a question, share a technical perspective, or suggest a correction. Sign in to your Vinteum account to comment.",
+            "load": "Show comments",
+            "loading": "Loading the discussion…",
+            "ready": "Discussion loaded.",
+            "error": "The discussion could not be loaded. Try again or open it in a separate tab.",
+            "retry": "Try again",
+            "frameTitle": "Vinteum article discussion",
+            "openExternal": "Open discussion in a new tab",
+            "privacy": "Creating a free account to comment also subscribes you to the Vinteum newsletter. You can stop newsletter emails at any time and keep commenting."
+        },
         "hero": {
             "badge": "Blog",
             "title": "Vinteum Updates",
