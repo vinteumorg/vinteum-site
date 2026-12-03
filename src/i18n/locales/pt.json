@@ -727,6 +727,18 @@
         }
     },
     "blog": {
+        "comments": {
+            "title": "Discussão",
+            "description": "Faça uma pergunta, compartilhe uma perspectiva técnica ou sugira uma correção. Entre na sua conta da Vinteum para comentar.",
+            "load": "Mostrar comentários",
+            "loading": "Carregando a discussão…",
+            "ready": "Discussão carregada.",
+            "error": "Não foi possível carregar a discussão. Tente novamente ou abra em outra aba.",
+            "retry": "Tentar novamente",
+            "frameTitle": "Discussão do artigo da Vinteum",
+            "openExternal": "Abrir discussão em outra aba",
+            "privacy": "Criar uma conta gratuita para comentar também inscreve você na newsletter da Vinteum. Você pode cancelar os e-mails a qualquer momento e continuar comentando."
+        },
         "hero": {
             "badge": "Blog",
             "title": "Novidades Vinteum",

@@ -6,6 +6,8 @@ import { BlogPostHero } from "../../components/blog/BlogPostHero";
 import { BlogPostContent } from "../../components/blog/BlogPostContent";
 import { BlogShareButtons } from "../../components/blog/BlogShareButtons";
 import { BlogRelatedPosts } from "../../components/blog/BlogRelatedPosts";
+import { BlogComments } from "../../components/blog/BlogComments";
+import { getCommentsOrigin } from "@/lib/ghost/comments";
 
 export const revalidate = 60;
 
@@ -67,6 +69,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vinteum.org";
     const postUrl = `${siteUrl}/blog/${slug}`;
 
+    const commentsOrigin = getCommentsOrigin();
     const relatedPosts = await getRelatedPosts(
         post.tags.map((t) => t.slug),
         slug
@@ -94,6 +97,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                     )}
 
                     <BlogShareButtons title={post.title} url={postUrl} />
+                    {commentsOrigin && <BlogComments key={post.id} origin={commentsOrigin} slug={post.slug} />}
 
                     <div className="pt-2">
                         <Link
