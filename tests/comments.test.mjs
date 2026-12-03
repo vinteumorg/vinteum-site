@@ -75,6 +75,11 @@ test('native comment signup uses the same bounded attribution labels as site for
  assert.deepEqual(getCommentSignupLabels('?signup_source=private@example.org&signup_referrer=https://secret.example/path','bitcoin-privacy'),['signup:comments','signup-page:/blog/bitcoin-privacy','signup-source:unknown']);
 });
 
+test('native dark comments iframe has an explicit canvas and neutral color scheme',()=>{
+ const css=readFileSync(new URL('../deploy/ghost-comments-theme/assets/bridge.css',import.meta.url),'utf8');
+ assert.match(css,/#ghost-comments-root iframe\s*\{[^}]*color-scheme:normal;[^}]*background:#0e0f0e/);
+});
+
 test('signup copy discloses newsletter enrollment and offers independent opt-out',()=>{
  const template=readFileSync(new URL('../deploy/ghost-comments-theme/post.hbs',import.meta.url),'utf8');
  assert.match(template,/also subscribes you to our newsletter/);
