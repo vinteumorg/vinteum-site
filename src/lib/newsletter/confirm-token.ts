@@ -1,9 +1,13 @@
 import crypto from "node:crypto";
+import { normalizeAttribution, type SignupAttribution } from "./signup-attribution";
 
 export interface NewsletterConfirmation {
-    memberId: string;
+    // Legacy links issued before deferred creation still work for their 48h TTL.
+    memberId?: string;
     email: string;
+    name?: string;
     newsletters: string[];
+    attribution?: SignupAttribution | null;
     expiresAt: number;
 }
 
@@ -32,7 +36,14 @@ export function confirmationTtlMs(): number {
  */
 export function signConfirmation(input: Omit<NewsletterConfirmation, "expiresAt">): string {
     const payload = Buffer.from(
-        JSON.stringify({ ...input, expiresAt: Date.now() + TTL_MS }),
+        JSON.stringify({
+            ...(input.memberId !== undefined ? { memberId: input.memberId } : {}),
+            email: input.email,
+            ...(input.name !== undefined ? { name: input.name } : {}),
+            newsletters: input.newsletters,
+            attribution: normalizeAttribution(input.attribution),
+            expiresAt: Date.now() + TTL_MS,
+        }),
         "utf8"
     ).toString("base64url");
 
@@ -40,8 +51,9 @@ export function signConfirmation(input: Omit<NewsletterConfirmation, "expiresAt"
 }
 
 export function verifyConfirmation(token: string): NewsletterConfirmation | null {
-    const [payload, signature] = token.split(".");
-    if (!payload || !signature) return null;
+    if (typeof token !== "string" || token.length > 8192) return null;
+    const [payload, signature, extra] = token.split(".");
+    if (!payload || !signature || extra !== undefined) return null;
 
     const expected = sign(payload);
     const given = Buffer.from(signature);
@@ -56,17 +68,26 @@ export function verifyConfirmation(token: string): NewsletterConfirmation | null
     }
 
     if (
-        !data ||
-        typeof data.memberId !== "string" ||
-        !/^[a-f0-9]{24}$/i.test(data.memberId) ||
-        typeof data.email !== "string" ||
-        typeof data.expiresAt !== "number" ||
-        data.expiresAt < Date.now() ||
-        !Array.isArray(data.newsletters) ||
+        !data || typeof data !== "object" || Array.isArray(data) ||
+        (data.memberId !== undefined &&
+            (typeof data.memberId !== "string" || !/^[a-f0-9]{24}$/i.test(data.memberId))) ||
+        typeof data.email !== "string" || data.email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email) ||
+        (data.name !== undefined && (typeof data.name !== "string" || data.name.length > 120 || /[\r\n]/.test(data.name))) ||
+        typeof data.expiresAt !== "number" || !Number.isFinite(data.expiresAt) ||
+        data.expiresAt <= Date.now() || data.expiresAt > Date.now() + TTL_MS ||
+        !Array.isArray(data.newsletters) || data.newsletters.length === 0 || data.newsletters.length > 5 ||
         data.newsletters.some((id) => typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id))
     ) {
         return null;
     }
 
-    return data;
+    return {
+        ...(data.memberId ? { memberId: data.memberId } : {}),
+        email: data.email,
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        newsletters: [...new Set(data.newsletters)],
+        attribution: normalizeAttribution(data.attribution),
+        expiresAt: data.expiresAt,
+    };
 }

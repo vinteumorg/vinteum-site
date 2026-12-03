@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 
 process.env.NEWSLETTER_CONFIRM_SECRET = "a".repeat(48);
 
@@ -44,6 +45,30 @@ test("a token signed with another secret is rejected", async () => {
 test("newsletter ids must look like Ghost ids", () => {
     const token = signConfirmation({ ...member, newsletters: ["not-an-id"] });
     assert.equal(verifyConfirmation(token), null);
+});
+
+test("confirmation validates signed payload shape, email, bounded lifetime and exact token framing", () => {
+    const rawToken = (data) => {
+        const payload = Buffer.from(JSON.stringify(data)).toString('base64url');
+        return `${payload}.${crypto.createHmac('sha256', process.env.NEWSLETTER_CONFIRM_SECRET).update(payload).digest('base64url')}`;
+    };
+    const valid = { email: 'person@example.com', name: 'Person', newsletters, expiresAt: Date.now() + 10000 };
+    for (const data of [null, [], 'invalid', { ...valid, email: 'not-an-email' }, { ...valid, name: {} },
+        { ...valid, newsletters: [] }, { ...valid, newsletters: Array(6).fill(newsletters[0]) },
+        { ...valid, expiresAt: Date.now() - 1 }, { ...valid, expiresAt: Date.now() + 49 * 60 * 60 * 1000 }]) {
+        assert.equal(verifyConfirmation(rawToken(data)), null, JSON.stringify(data));
+    }
+    assert.equal(verifyConfirmation(`${rawToken(valid)}.extra`), null);
+});
+
+test("signed attribution is normalized before entering the token and after verification", () => {
+    const token = signConfirmation({ email: member.email, newsletters, attribution: {
+        placement: 'newsletter-page', page: '/newsletter', source: 'https://secret.test/?email=private',
+        medium: 'email', campaign: 'launch', referrer: 'https://private.test/path?email=private#token', private: 'do-not-sign',
+    } });
+    const data = verifyConfirmation(token);
+    assert.deepEqual(data.attribution, { placement: 'newsletter-page', page: '/newsletter', source: 'unknown', medium: 'email', campaign: 'launch' });
+    assert.doesNotMatch(Buffer.from(token.split('.')[0], 'base64url').toString(), /private|secret/);
 });
 
 test("rate limit counts inside the window and recovers after it", async () => {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { GhostNewsletter } from "@/lib/ghost";
+import { readSignupAttribution } from "@/lib/newsletter/signup-attribution";
 
 type FooterNewsletterStep = "email" | "newsletters" | "success" | "error";
 
@@ -51,7 +52,7 @@ export function Footer({ newsletters }: FooterProps) {
             const res = await fetch("/api/newsletter/subscribe", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, newsletters: selected, company }),
+                body: JSON.stringify({ email, newsletters: selected, company, attribution: readSignupAttribution("footer") }),
             });
             setStep(res.ok ? "success" : "error");
         } catch {

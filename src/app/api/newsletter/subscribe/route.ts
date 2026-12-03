@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { ensureMember } from "@/lib/ghost/members";
 import { signConfirmation } from "@/lib/newsletter/confirm-token";
+import { normalizeAttribution } from "@/lib/newsletter/signup-attribution";
 import { allowHit } from "@/lib/rate-limit";
 
-// Newsletter signup creates a member record only; the subscription starts when
-// the address owner opens the link we mail. A public endpoint that subscribes on
-// request lets anyone add someone else's address to the list.
+// Signup only emails a signed request. Member creation, attribution and
+// subscription all wait until the address owner opens the confirmation link.
 const LIMITS = { name: 120, email: 254, newsletters: 5 };
 
 // Deliberately permissive: rejects only what is obviously not an address.
@@ -51,6 +50,9 @@ export async function POST(req: NextRequest) {
     let body: Record<string, unknown>;
     try {
         body = await req.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+        }
     } catch {
         return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
@@ -91,12 +93,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true, pendingConfirmation: true });
     }
 
-    const member = await ensureMember(email, name);
-    if (!member) {
-        return NextResponse.json({ error: "Subscription failed" }, { status: 500 });
-    }
-
-    const token = signConfirmation({ memberId: member.id, email, newsletters });
+    // No Ghost writes until the recipient proves ownership. Otherwise even an
+    // abandoned request could acquire labels or Ghost's default newsletters.
+    const token = signConfirmation({
+        email, name, newsletters, attribution: normalizeAttribution(body.attribution),
+    });
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.vinteum.org").replace(/\/+$/, "");
     const confirmUrl = `${siteUrl}/api/newsletter/confirm?token=${encodeURIComponent(token)}`;
 

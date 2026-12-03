@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SectionTitle } from "../shared/SectionTitle";
 import type { GhostNewsletter } from "@/lib/ghost";
+import { readSignupAttribution } from "@/lib/newsletter/signup-attribution";
 
 type FormState = "idle" | "sending" | "success" | "error";
 
@@ -43,7 +44,7 @@ export function NewsletterFormSection({ newsletters }: NewsletterFormSectionProp
             const res = await fetch("/api/newsletter/subscribe", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: form.name, email: form.email, newsletters: selected, company: form.company }),
+                body: JSON.stringify({ name: form.name, email: form.email, newsletters: selected, company: form.company, attribution: readSignupAttribution("newsletter-page") }),
             });
             if (res.ok) {
                 setStatus("success");

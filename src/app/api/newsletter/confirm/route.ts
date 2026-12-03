@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { subscribeMember } from "@/lib/ghost/members";
+import { ensureMember, subscribeMember } from "@/lib/ghost/members";
 import { verifyConfirmation } from "@/lib/newsletter/confirm-token";
 
 const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.vinteum.org").replace(/\/+$/, "");
@@ -15,7 +15,17 @@ export async function GET(req: NextRequest) {
         return NextResponse.redirect(`${base}/newsletter/confirmed?status=invalid`, 303);
     }
 
-    const subscribed = await subscribeMember(confirmation.memberId, confirmation.newsletters);
+    let subscribed = false;
+    try {
+        const member = confirmation.memberId
+            ? { id: confirmation.memberId, email: confirmation.email }
+            : await ensureMember(confirmation.email, confirmation.name ?? "", confirmation.attribution);
+        subscribed = member ? await subscribeMember(member.id, confirmation.newsletters, confirmation.email) : false;
+    } catch {
+        // A temporary Ghost failure must not discard the signed request; retrying
+        // the same link is safe and never changes an existing member's labels.
+        subscribed = false;
+    }
 
     return NextResponse.redirect(
         `${base}/newsletter/confirmed?status=${subscribed ? "ok" : "error"}`,
