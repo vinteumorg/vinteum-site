@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { handoffGhostSignup } from "@/lib/newsletter/signup-draft";
 
 type MathRendererWindow = Window & {
     renderMathInElement?: (
@@ -142,7 +143,9 @@ export function BlogPostInteractivePatch() {
         content.querySelectorAll<HTMLFormElement>(".kg-signup-card form").forEach((form) => {
             const handler = (e: Event) => {
                 e.preventDefault();
-                router.push("/newsletter");
+                // If storage is unavailable or the trap is filled, keep the
+                // card and its entered fields intact rather than losing them.
+                handoffGhostSignup(form, (href) => router.push(href));
             };
             form.addEventListener("submit", handler);
             cleanups.push(() => form.removeEventListener("submit", handler));

@@ -17,6 +17,9 @@ const json = (body, status = 200) => Response.json(body, { status });
 
 beforeEach(() => {
     resetRateLimit();
+    delete process.env.NEWSLETTER_TRUST_PROXY;
+    delete process.env.NEWSLETTER_PROXY_IP_HEADER;
+    delete process.env.RESEND_BASE_URL;
     calls = []; members = []; mail = null;
     Object.assign(process.env, {
         GHOST_URL: 'https://ghost.test', GHOST_ADMIN_API_KEY: `${memberId}:${'ab'.repeat(32)}`,
@@ -57,6 +60,100 @@ async function confirm(token = mailedToken()) {
     return GET(new NextRequest(`https://site.test/api/newsletter/confirm?token=${encodeURIComponent(token)}`));
 }
 
+test('missing or short signing secrets fail closed on signup and confirmation', async () => {
+    const token = signConfirmation({ email: 'person@example.com', newsletters: [newsletter] });
+    for (const secret of ['', 'short']) {
+        process.env.NEWSLETTER_CONFIRM_SECRET = secret;
+        assert.equal((await signup()).status, 503);
+        assert.match((await confirm(token)).headers.get('location'), /status=error$/);
+    }
+    assert.deepEqual(calls, []);
+});
+test('oversized bodies are rejected even without Content-Length', async () => {
+    const response = await signup({ ignored: 'x'.repeat(20000) });
+    assert.equal(response.status, 413);
+    assert.deepEqual(calls, []);
+});
+test('provider refusal, missing accepted id and network failure never report success', async () => {
+    for(const result of [Response.json({error:'refused'}, {status:422}), Response.json({}), null]) {
+        resetRateLimit();
+        globalThis.fetch = async () => { if (!result) throw Error('offline'); return result; };
+        assert.equal((await signup()).status, 503);
+    }
+});
+test('untrusted first XFF and x-real-ip cannot rotate the conservative global bucket', async () => {
+    for(let i=0;i<6;i++) {
+        const r = await POST(new NextRequest('https://site.test/api/newsletter/subscribe', {
+            method:'POST', headers: {'x-forwarded-for': `198.51.100.${i}`, 'x-real-ip': `198.51.100.${i}`},
+            body: JSON.stringify({email:`p${i}@example.com`, newsletters:[newsletter]})
+        }));
+        assert.equal(r.status, i<5 ? 200 : 429);
+    }
+});
+test('only explicitly trusted valid x-real-ip gets a separate bucket', async () => {
+    process.env.NEWSLETTER_TRUST_PROXY='true'; process.env.NEWSLETTER_PROXY_IP_HEADER='x-real-ip';
+    for(let i=0;i<6;i++) {
+        const r= await POST(new NextRequest('https://site.test/api/newsletter/subscribe', {method:'POST', headers:{'x-real-ip':`198.51.100.${i}`}, body:JSON.stringify({email:`p${i}@example.com`,newsletters:[newsletter]})}));
+        assert.equal(r.status,200);
+    }
+    resetRateLimit();
+    for(let i=0;i<6;i++) {
+        const r= await POST(new NextRequest('https://site.test/api/newsletter/subscribe', {method:'POST', headers:{'x-real-ip':`not-an-ip-${i}`}, body:JSON.stringify({email:`z${i}@example.com`,newsletters:[newsletter]})}));
+        assert.equal(r.status,i<5?200:429);
+    }
+});
+test('donation outbox uses the same ownership gate and creates Ghost membership only at confirmation', async () => {
+    const { deliverOutbox } = await import('../src/lib/donations/jobs.mjs');
+    process.env.DONATIONS_GHOST_NEWSLETTER_ID = newsletter;
+    await deliverOutbox({ kind: 'newsletter', dedupe_key: 'donor:proof', created_at: new Date(), payload: {
+        email: 'person@example.com', name: 'Donor', organization:'never-copy', message:'never-copy', amount:1000,
+    } });
+    assert.deepEqual(members, []);
+    assert.equal(calls.filter(c => c.url.hostname === 'ghost.test').length,0);
+    assert.equal(verifyConfirmation(mailedToken()).name,'Donor');
+    assert.equal(verifyConfirmation(mailedToken()).attribution,null);
+    assert.match((await confirm()).headers.get('location'),/status=ok$/);
+    assert.equal(members[0].name,'Donor');
+    assert.deepEqual(members[0].labels,[]);
+    assert.deepEqual(members[0].newsletters,[{id:newsletter}]);
+    assert.equal(members[0].subscribed,true);
+});
+test('donor optional and long names remain confirmable without leaking other donor fields', async () => {
+    const { deliverOutbox } = await import('../src/lib/donations/jobs.mjs');
+    process.env.DONATIONS_GHOST_NEWSLETTER_ID = newsletter;
+    for (const name of [undefined, null, '', 'A'.repeat(200), 'First\nLast']) {
+        await deliverOutbox({kind:'newsletter',dedupe_key:'donor:name',created_at:new Date(),payload:{email:'person@example.com',name}});
+        const signed=verifyConfirmation(mailedToken());
+        assert.ok(signed, `confirmable name: ${JSON.stringify(name)}`);
+        assert.equal(signed.name, typeof name === 'string' ? name.replace(/[\r\n]+/g,' ').trim().slice(0,120) : '');
+    }
+});
+test('donor confirmation unions existing choices only after explicit ownership proof', async () => {
+    const { deliverOutbox } = await import('../src/lib/donations/jobs.mjs');
+    process.env.DONATIONS_GHOST_NEWSLETTER_ID = newsletter;
+    members = [{id:memberId,email:'person@example.com',name:'Original',subscribed:false,labels:[{name:'original'}],newsletters:[{id:otherNewsletter}]}];
+    await deliverOutbox({kind:'newsletter',dedupe_key:'donor:existing',created_at:new Date(),payload:{email:'person@example.com',name:'Donor'}});
+    assert.equal(members[0].subscribed,false,'checkout consent and payment do not override global unsubscribe');
+    assert.equal(calls.filter(c=>c.url.hostname==='ghost.test').length,0);
+    assert.match((await confirm()).headers.get('location'),/status=ok$/);
+    assert.equal(members[0].name,'Original');
+    assert.deepEqual(members[0].labels,[{name:'original'}]);
+    assert.deepEqual(members[0].newsletters,[{id:otherNewsletter},{id:newsletter}]);
+});
+test('Resend sandbox override is honored and unsafe transport URLs fail closed', async () => {
+    process.env.RESEND_BASE_URL='http://sandbox.test:3001';
+    globalThis.fetch=async (url, init)=>{
+        assert.equal(new URL(url).origin,'http://sandbox.test:3001');
+        assert.ok(init.signal instanceof AbortSignal, 'shared transport retains a bounded request timeout');
+        mail=JSON.parse(init.body); return Response.json({id:'sandbox-accepted'});
+    };
+    assert.equal((await signup()).status,200);
+    assert.ok(mail);
+    for (const url of ['file:///private', 'http://user:password@sandbox.test']) {
+        resetRateLimit(); process.env.RESEND_BASE_URL=url;
+        assert.equal((await signup()).status,503);
+    }
+});
 test('signup mails a signed request but creates no Ghost member or labels before ownership confirmation', async () => {
     assert.equal((await signup()).status, 200);
     assert.ok(mail);

@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import { pool, migrate } from "../src/lib/donations/db.mjs";
 import {
   deliverOutbox,
-  subscribeNewsletter,
 } from "../src/lib/donations/jobs.mjs";
 import {
   createCheckout,
@@ -279,36 +278,32 @@ test(
     assert.equal((await getDonation(d.id, d.token)).status, "cancelled");
   },
 );
-test("newsletter appends the existing Ghost list and never reactivates globally unsubscribed members", async () => {
+test("donor newsletter requests signed ownership confirmation without reading or changing Ghost preferences", async () => {
   process.env.GHOST_URL = "https://ghost.example.org";
   process.env.GHOST_ADMIN_API_KEY = "test:" + "ab".repeat(32);
-  process.env.DONATIONS_GHOST_NEWSLETTER_ID = "new";
-  let writes = [],
-    subscribed = true;
+  process.env.DONATIONS_GHOST_NEWSLETTER_ID = "6a441fc292d52a06b5b2ac07";
+  process.env.NEWSLETTER_CONFIRM_SECRET = "a".repeat(48);
+  process.env.RESEND_API_KEY = "re_test_fake";
+  process.env.RESEND_FROM_EMAIL = "test@example.org";
+  process.env.NEXT_PUBLIC_SITE_URL = "https://site.test";
+  const writes = [];
   const original = global.fetch;
-  global.fetch = async (_url, o) => {
-    if (o.method === "GET")
-      return Response.json({
-        members: [
-          { id: "member", subscribed, newsletters: [{ id: "existing" }] },
-        ],
-      });
-    writes.push(JSON.parse(o.body));
-    return Response.json({ members: [] });
+  global.fetch = async (url, o) => {
+    assert.equal(new URL(url).hostname, "api.resend.com", "no Ghost access before proof, including globally unsubscribed members");
+    writes.push({ body: JSON.parse(o.body), headers: o.headers });
+    return Response.json({ id: "accepted-test" });
   };
   try {
-    await subscribeNewsletter({ email: "test@example.org", name: "Test" });
-    assert.deepEqual(writes[0].members[0].newsletters, [
-      { id: "existing" },
-      { id: "new" },
-    ]);
-    subscribed = false;
-    writes = [];
-    await subscribeNewsletter({ email: "test@example.org" });
-    assert.equal(writes.length, 0);
-  } finally {
-    global.fetch = original;
-  }
+    await deliverOutbox({kind:"newsletter", dedupe_key:"newsletter:test",payload:{email:"test@example.org",name:"Test",organization:"private-org",message:"private-message",amount:5000}});
+    assert.equal(writes.length, 1);
+    const token = new URL(writes[0].body.text.match(/https:\/\/site.test\/api\/newsletter\/confirm\?token=\S+/)[0]).searchParams.get("token");
+    const {verifyConfirmation} = await import("../src/lib/newsletter/confirmation-core.mjs");
+    const data=verifyConfirmation(token);
+    assert.equal(data.email,"test@example.org"); assert.equal(data.name,"Test");
+    assert.deepEqual(data.newsletters,[process.env.DONATIONS_GHOST_NEWSLETTER_ID]);
+    assert.doesNotMatch(Buffer.from(token.split('.')[0],'base64url').toString(),/private-org|private-message|amount/);
+    assert.equal(new Headers(writes[0].headers).get('idempotency-key'), 'donations/newsletter:test');
+  } finally { global.fetch = original; }
 });
 test.after(async () => {
   if (enabled) await pool().end();

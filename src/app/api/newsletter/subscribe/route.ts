@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
+import { isIP } from "node:net";
+import { senderReady, sendConfirmation } from "../../../../lib/newsletter/confirmation-sender.mjs";
 import { signConfirmation } from "@/lib/newsletter/confirm-token";
 import { normalizeAttribution } from "@/lib/newsletter/signup-attribution";
 import { allowHit } from "@/lib/rate-limit";
@@ -22,34 +23,35 @@ const EMAIL_MAX = 3;
 const asText = (value: unknown, max: number) =>
     typeof value === "string" ? value.replace(/[\r\n]+/g, " ").trim().slice(0, max) : "";
 
-const escapeHtml = (value: string) =>
-    value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-
 function clientIp(req: NextRequest): string {
-    const forwarded = req.headers.get("x-forwarded-for");
-    if (forwarded) return forwarded.split(",")[0].trim();
-    return req.headers.get("x-real-ip")?.trim() || "unknown";
+    if (process.env.NEWSLETTER_TRUST_PROXY !== "true" || process.env.NEWSLETTER_PROXY_IP_HEADER !== "x-real-ip") return "global";
+    const value = req.headers.get("x-real-ip")?.trim() || "";
+    return isIP(value) ? value : "global";
 }
 
 export async function POST(req: NextRequest) {
-    const ghostUrl = process.env.GHOST_URL;
-    const adminApiKey = process.env.GHOST_ADMIN_API_KEY;
-    const resendApiKey = process.env.RESEND_API_KEY;
-    const fromEmail = process.env.RESEND_FROM_EMAIL;
-    const confirmSecret = process.env.NEWSLETTER_CONFIRM_SECRET;
-
-    if (!ghostUrl || !adminApiKey || !resendApiKey || !fromEmail || !confirmSecret) {
-        return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
+    if (!senderReady()) {
+        return NextResponse.json({ error: "Newsletter unavailable" }, { status: 503 });
     }
 
     let body: Record<string, unknown>;
     try {
-        body = await req.json();
+        const reader = req.body?.getReader();
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        if (reader) {
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                size += value.byteLength;
+                if (size > 16384) {
+                    await reader.cancel();
+                    return NextResponse.json({ error: "Request body too large" }, { status: 413 });
+                }
+                chunks.push(value);
+            }
+        }
+        body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
         if (!body || typeof body !== "object" || Array.isArray(body)) {
             return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
         }
@@ -98,45 +100,10 @@ export async function POST(req: NextRequest) {
     const token = signConfirmation({
         email, name, newsletters, attribution: normalizeAttribution(body.attribution),
     });
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.vinteum.org").replace(/\/+$/, "");
-    const confirmUrl = `${siteUrl}/api/newsletter/confirm?token=${encodeURIComponent(token)}`;
-
-    const resend = new Resend(resendApiKey);
-    const { error } = await resend.emails.send({
-        from: fromEmail,
-        to: email,
-        replyTo: "newsletter@vinteum.org",
-        subject: "Confirme sua inscrição na newsletter da Vinteum",
-        text: [
-            "Falta um passo para você receber a newsletter da Vinteum.",
-            "",
-            "Confirme sua inscrição abrindo este link:",
-            confirmUrl,
-            "",
-            "Se você não pediu essa inscrição, ignore este e-mail: o endereço não será adicionado à lista.",
-            "",
-            "---",
-            "",
-            "One step left to receive the Vinteum newsletter.",
-            "",
-            "Confirm your subscription by opening this link:",
-            confirmUrl,
-            "",
-            "If you did not request this, ignore this email and the address will not be added to the list.",
-        ].join("\n"),
-        html: [
-            "<p>Falta um passo para você receber a newsletter da Vinteum.</p>",
-            `<p><a href="${escapeHtml(confirmUrl)}">Confirmar inscrição</a></p>`,
-            '<p style="color:#666">Se você não pediu essa inscrição, ignore este e-mail: o endereço não será adicionado à lista.</p>',
-            "<hr/>",
-            "<p>One step left to receive the Vinteum newsletter.</p>",
-            `<p><a href="${escapeHtml(confirmUrl)}">Confirm subscription</a></p>`,
-            '<p style="color:#666">If you did not request this, ignore this email and the address will not be added to the list.</p>',
-        ].join(""),
-    });
-
-    if (error) {
-        return NextResponse.json({ error: "Failed to send confirmation" }, { status: 500 });
+    try {
+        await sendConfirmation(token, email);
+    } catch {
+        return NextResponse.json({ error: "Failed to send confirmation" }, { status: 503 });
     }
 
     return NextResponse.json({ success: true, pendingConfirmation: true });

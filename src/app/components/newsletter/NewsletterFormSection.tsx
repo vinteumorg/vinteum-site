@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SectionTitle } from "../shared/SectionTitle";
 import type { GhostNewsletter } from "@/lib/ghost";
 import { readSignupAttribution } from "@/lib/newsletter/signup-attribution";
+import { createSignupDraftStore, type SignupDraft } from "@/lib/newsletter/signup-draft";
 
 type FormState = "idle" | "sending" | "success" | "error";
 
@@ -22,7 +23,12 @@ interface NewsletterFormSectionProps {
 export function NewsletterFormSection({ newsletters }: NewsletterFormSectionProps) {
     const { t } = useLanguage();
 
-    const [form, setForm] = useState({ name: "", email: "", company: "" });
+    const [draftStore] = useState(() => createSignupDraftStore());
+    const draft = useSyncExternalStore(draftStore.subscribe, draftStore.getSnapshot, draftStore.getServerSnapshot);
+    // Typed edits win over the one-time prefill, including deliberately emptied
+    // fields. The server and initial hydration snapshot remain empty.
+    const [edits, setForm] = useState<Partial<SignupDraft>>({});
+    const form: SignupDraft = { name: "", email: "", company: "", ...draft, ...edits };
     const [selected, setSelected] = useState<string[]>(() => newsletters.map((nl) => nl.id));
     const [status, setStatus] = useState<FormState>("idle");
 

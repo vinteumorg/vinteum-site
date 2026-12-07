@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureMember, subscribeMember } from "@/lib/ghost/members";
-import { verifyConfirmation } from "@/lib/newsletter/confirm-token";
+import { confirmationReady, verifyConfirmation } from "@/lib/newsletter/confirm-token";
 
 const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.vinteum.org").replace(/\/+$/, "");
 
@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
     const token = req.nextUrl.searchParams.get("token") ?? "";
     const base = siteUrl();
 
+    if (!confirmationReady()) return NextResponse.redirect(`${base}/newsletter/confirmed?status=error`, 303);
     const confirmation = verifyConfirmation(token);
     if (!confirmation) {
         return NextResponse.redirect(`${base}/newsletter/confirmed?status=invalid`, 303);

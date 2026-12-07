@@ -763,7 +763,12 @@
         "confirmed": {
             "title": "Subscription confirmed",
             "body": "You are all set. The Vinteum newsletter will arrive in your inbox. Every issue carries an unsubscribe link, in case you change your mind.",
-            "back": "Read the blog"
+            "back": "Read the blog",
+            "invalidTitle": "This confirmation link is invalid or expired",
+            "invalidBody": "Your subscription was not confirmed. Request a fresh link by signing up again.",
+            "errorTitle": "We could not confirm your subscription",
+            "errorBody": "Your subscription was not confirmed because the service is temporarily unavailable. Try the same link from your confirmation email again later, or request a fresh link.",
+            "freshSignup": "Request a fresh confirmation link"
         },
         "hero": {
             "badge": "Newsletter",

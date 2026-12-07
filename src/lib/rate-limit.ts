@@ -1,39 +1,30 @@
-// Fixed-window counter held in process memory. The site runs as a single Node
-// process on the production VM, so a module-level Map is enough to stop a script
-// from hammering a public endpoint; it is not shared across instances and it
-// resets on restart, which is acceptable for abuse damping (not for quota).
-type Hits = number[];
+import { createHash } from "node:crypto";
 
-const buckets = new Map<string, Hits>();
+// Per-process abuse damping, not a durable/shared quota. Each counter carries
+// its own expiry: a short IP window must not clear a daily address counter.
+type Bucket = { hits: number[]; windowMs: number };
+const buckets = new Map<string, Bucket>();
 const MAX_KEYS = 5000;
 
-/**
- * Records a hit for `key` and reports whether it is still inside `limit`
- * events per `windowMs`.
- */
 export function allowHit(key: string, limit: number, windowMs: number): boolean {
     const now = Date.now();
-    const hits = (buckets.get(key) ?? []).filter((at) => now - at < windowMs);
-
-    if (hits.length >= limit) {
-        buckets.set(key, hits);
-        return false;
-    }
-
-    hits.push(now);
-    buckets.set(key, hits);
-
-    // Bound memory: drop keys whose window has fully expired.
-    if (buckets.size > MAX_KEYS) {
-        for (const [k, v] of buckets) {
-            if (v.every((at) => now - at >= windowMs)) buckets.delete(k);
+    const hash = createHash("sha256").update(key).digest("hex");
+    let bucket = buckets.get(hash);
+    if (!bucket) {
+        if (buckets.size >= MAX_KEYS) {
+            for (const [k, value] of buckets) {
+                if (value.hits.every(at => now - at >= value.windowMs)) buckets.delete(k);
+            }
+            // Never evict active counters to admit a new attacker-controlled key.
+            if (buckets.size >= MAX_KEYS) return false;
         }
+        bucket = { hits: [], windowMs };
+        buckets.set(hash, bucket);
     }
-
+    bucket.hits = bucket.hits.filter(at => now - at < bucket.windowMs);
+    if (bucket.hits.length >= limit) return false;
+    bucket.hits.push(now);
     return true;
 }
 
-// Exposed for tests.
-export function resetRateLimit(): void {
-    buckets.clear();
-}
+export function resetRateLimit(): void { buckets.clear(); }
