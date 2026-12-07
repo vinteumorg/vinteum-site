@@ -4,6 +4,7 @@ import { Geist, Geist_Mono, Rethink_Sans, Poppins, Space_Mono, Barlow_Condensed,
 import "./globals.css";
 import { Footer, Navbar } from "./components/layout";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { SignupAttributionCapture } from "./components/newsletter/SignupAttributionCapture";
 import { getNewsletters } from "@/lib/ghost/admin";
 import { analyticsPrivacyScript } from "@/lib/analytics-privacy";
 
@@ -131,6 +132,7 @@ export default async function RootLayout({
           strategy="afterInteractive"
         />
         <LanguageProvider>
+          <SignupAttributionCapture />
           <Navbar />
           <main className="overflow-x-hidden">{children}</main>
           <Footer newsletters={newsletters} />

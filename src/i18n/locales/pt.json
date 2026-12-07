@@ -47,7 +47,7 @@
             "submit": "Enviar",
             "chooseLabel": "Escolha as newsletters",
             "subscribeBtn": "Inscrever-se",
-            "success": "Inscrição realizada! Obrigado.",
+            "success": "Quase lá! Confira seu e-mail para confirmar a inscrição.",
             "duplicate": "Este e-mail já está inscrito.",
             "error": "Algo deu errado. Tente novamente.",
             "emailInvalid": "Por favor, insira um e-mail válido."
@@ -760,6 +760,16 @@
         "empty": "Nenhum post encontrado. Tente outro termo ou categoria."
     },
     "newsletter": {
+        "confirmed": {
+            "title": "Inscrição confirmada",
+            "body": "Pronto. Você vai receber a newsletter da Vinteum no seu e-mail. Se quiser sair da lista depois, todo envio traz o link de descadastro.",
+            "back": "Ler o blog",
+            "invalidTitle": "Este link de confirmação é inválido ou expirou",
+            "invalidBody": "Sua inscrição não foi confirmada. Inscreva-se novamente para receber um novo link.",
+            "errorTitle": "Não foi possível confirmar sua inscrição",
+            "errorBody": "Sua inscrição não foi confirmada porque o serviço está temporariamente indisponível. Tente abrir o mesmo link do e-mail mais tarde ou solicite um novo link.",
+            "freshSignup": "Solicitar um novo link de confirmação"
+        },
         "hero": {
             "badge": "Newsletter",
             "title": "Fique por dentro do desenvolvimento Bitcoin",
@@ -775,7 +785,7 @@
             "emailPlaceholder": "seu@email.com",
             "cta": "Inscrever-se",
             "sending": "Enviando...",
-            "success": "Inscrição realizada! Obrigado por se juntar a nós.",
+            "success": "Quase lá! Confira seu e-mail para confirmar a inscrição.",
             "error": "Algo deu errado. Por favor, tente novamente."
         },
         "benefits": {

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --import ./tests/register-typescript.mjs --test tests/*.test.mjs",
     "test:donations": "node --import ./tests/donations-test-env.mjs --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 tests/donations*.test.mjs src/app/components/donate/*.test.mjs"
   },
   "dependencies": {

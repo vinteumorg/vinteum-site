@@ -1,5 +1,7 @@
 import { unseal } from "./secrets.mjs";
-import { randomUUID, createHmac } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { signConfirmation } from "../newsletter/confirmation-core.mjs";
+import { senderReady, sendConfirmation } from "../newsletter/confirmation-sender.mjs";
 import { check, email, text, tokenHash } from "./core.mjs";
 import { pool, transaction, enqueue } from "./db.mjs";
 import { refreshDonation } from "./service.mjs";
@@ -92,7 +94,7 @@ function money(payload) {
   return formatted;
 }
 export async function deliverOutbox(row) {
-  if (row.kind === "newsletter") return subscribeNewsletter(row.payload);
+  if (row.kind === "newsletter") return subscribeNewsletter(row.payload, { idempotencyKey: `donations/${row.dedupe_key}`, issuedAt: row.created_at });
   const p = row.payload;
   let subject, content, to, replyTo;
   if (row.kind === "major-gift") {
@@ -290,67 +292,21 @@ export async function runJobs({
   await prune();
   return { reconciliation, emails };
 }
-export async function subscribeNewsletter({ email: address, name }) {
-  // Same Ghost membership store as /api/newsletter/subscribe; preserve existing choices.
-  const base = process.env.GHOST_URL,
-    key = process.env.GHOST_ADMIN_API_KEY,
-    newsletter = process.env.DONATIONS_GHOST_NEWSLETTER_ID;
-  check(base && key && newsletter, "Newsletter unavailable", 503);
-  const [kid, secret] = key.split(":");
-  check(kid && /^[a-f0-9]+$/i.test(secret), "Newsletter unavailable", 503);
-  const now = Math.floor(Date.now() / 1000),
-    header = Buffer.from(
-      JSON.stringify({ alg: "HS256", typ: "JWT", kid }),
-    ).toString("base64url"),
-    payload = Buffer.from(
-      JSON.stringify({ iat: now, exp: now + 300, aud: "/admin/" }),
-    ).toString("base64url"),
-    token = `${header}.${payload}.${createHmac("sha256", Buffer.from(secret, "hex")).update(`${header}.${payload}`).digest("base64url")}`;
-  const request = async (path, options = {}) => {
-    const r = await fetch(`${base.replace(/\/$/, "")}/ghost/api/admin${path}`, {
-      method: options.method || "GET",
-      headers: {
-        Authorization: `Ghost ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: options.body ? JSON.stringify(options.body) : undefined,
-      signal: AbortSignal.timeout(12000),
-      redirect: "error",
-    });
-    check(r.ok, "Newsletter request failed", 503);
-    return r.json();
-  };
-  const escaped = address.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-  const existing = (
-    await request(
-      `/members/?filter=${encodeURIComponent(`email:'${escaped}'`)}&include=newsletters`,
-    )
-  ).members?.[0];
-  if (existing) {
-    if (existing.subscribed === false) return;
-    const ids = (existing.newsletters || []).map((n) => n.id);
-    if (!ids.includes(newsletter))
-      await request(`/members/${encodeURIComponent(existing.id)}/`, {
-        method: "PUT",
-        body: {
-          members: [
-            { newsletters: [...ids, newsletter].map((id) => ({ id })) },
-          ],
-        },
-      });
-    return;
-  }
-  await request("/members/", {
-    method: "POST",
-    body: {
-      members: [
-        {
-          email: address,
-          name,
-          subscribed: true,
-          newsletters: [{ id: newsletter }],
-        },
-      ],
-    },
-  });
+export async function subscribeNewsletter({ email: address, name }, { idempotencyKey, issuedAt } = {}) {
+  const newsletter = process.env.DONATIONS_GHOST_NEWSLETTER_ID;
+  check(senderReady() && /^[a-f0-9]{24}$/i.test(newsletter || ""), "Newsletter unavailable", 503);
+  // Stable request bytes while Resend's idempotency key is live. Old parked
+  // requests get a fresh daily issuance/key, never an already-expired link.
+  const day = 86400000;
+  const created = new Date(issuedAt || Date.now()).getTime();
+  const currentTime = Date.now();
+  const now = Math.floor(currentTime / day) * day;
+  // Reuse creation time only while at least one full day remains. Comparing
+  // against midnight could send a 48-hour token with only seconds left.
+  const issuance = Number.isFinite(created) && created > currentTime - day ? created : now;
+  const key = idempotencyKey && issuance !== created ? `${idempotencyKey}/${now}` : idempotencyKey;
+  const token = signConfirmation({
+    email: email(address), name: typeof name === "string" ? name.replace(/[\r\n]+/g, " ").trim().slice(0, 120) : "", newsletters: [newsletter],
+  }, issuance);
+  await sendConfirmation(token, address, { idempotencyKey: key });
 }
