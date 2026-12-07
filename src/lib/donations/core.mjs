@@ -201,6 +201,16 @@ export function validateCheckout(body, cfg = config()) {
       ),
     "Invalid idempotency key",
   );
+  // The Stripe rail is explicit so the embedded form never mixes Pix and card.
+  check(
+    body.method === undefined ||
+      (["card", "pix"].includes(body.method) && provider === "stripe"),
+    "Invalid payment method",
+  );
+  check(
+    body.method !== "pix" || (currency === "BRL" && frequency === "once"),
+    "Pix is only available for a one-off gift in BRL",
+  );
   for (const key of ["direct", "newsletterConsent", "publicConsent"])
     check(
       body[key] === undefined || typeof body[key] === "boolean",
@@ -238,6 +248,7 @@ export function validateCheckout(body, cfg = config()) {
   }
   return {
     provider,
+    method: provider === "stripe" ? (body.method || "card") : null,
     frequency,
     currency,
     amount,
