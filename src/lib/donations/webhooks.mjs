@@ -2,7 +2,7 @@ import Stripe from "stripe";
 import { check, verifyHmac } from "./core.mjs";
 import { pool } from "./db.mjs";
 import { processEvent } from "./service.mjs";
-import { providerTruth, stripeClient } from "./providers.mjs";
+import { providerTruth, stripeClient, btcpayRequest, storePath } from "./providers.mjs";
 export async function stripeWebhook(
   raw,
   signature,
@@ -102,7 +102,10 @@ export async function stripeWebhook(
     check(!donationId, "Donation not yet available", 503);
     return { ignored: true };
   }
-  return processEvent("stripe", event.id, found.id, truth);
+  return processEvent(
+    "stripe", event.id, found.id, truth,
+    event.type.startsWith("checkout.session.") ? obj.id : null,
+  );
 }
 export async function bitcoinWebhook(
   raw,
@@ -111,6 +114,7 @@ export async function bitcoinWebhook(
     secret = process.env.BTCPAY_WEBHOOK_SECRET,
     storeId = process.env.BTCPAY_STORE_ID,
     truth = providerTruth,
+    request = btcpayRequest,
   } = {},
 ) {
   check(verifyHmac(raw, signature, secret), "Invalid webhook signature");
@@ -127,7 +131,7 @@ export async function bitcoinWebhook(
   );
   const customer = event.subscriber?.customer?.id;
   const donationId = event.subscriber?.metadata?.donationId;
-  const found = (
+  let found = (
     await pool().query(
       "SELECT id FROM donations WHERE provider='btcpay' AND (provider_id=$1 OR invoice_id=$1 OR (customer_id=$2 AND offering_id=$3) OR id::text=$4) LIMIT 1",
       [
@@ -138,6 +142,25 @@ export async function bitcoinWebhook(
       ],
     )
   ).rows[0];
+  // Invoice events carry the invoice ID, not necessarily its order metadata.
+  // Only a canonical one-off invoice can recover a missing association.
+  let recoveryId = null;
+  if (!found && typeof event.invoiceId === "string" && event.invoiceId) {
+    const invoice = await request(
+      `${storePath()}/invoices/${encodeURIComponent(event.invoiceId)}`,
+    );
+    check(invoice?.id === event.invoiceId, "Bitcoin invoice identity mismatch", 503);
+    const orderId = invoice.metadata?.orderId;
+    if (typeof orderId === "string") {
+      found = (
+        await pool().query(
+          "SELECT id FROM donations WHERE provider='btcpay' AND frequency='once' AND id::text=$1",
+          [orderId],
+        )
+      ).rows[0];
+      if (found) recoveryId = event.invoiceId;
+    }
+  }
   if (!found) {
     check(!donationId, "Donation not yet available", 503);
     return { ignored: true };
@@ -147,5 +170,6 @@ export async function bitcoinWebhook(
     event.originalDeliveryId || event.deliveryId,
     found.id,
     truth,
+    recoveryId,
   );
 }

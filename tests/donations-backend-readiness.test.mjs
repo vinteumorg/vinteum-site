@@ -22,6 +22,10 @@ test("a verified sandbox can process payments even when the account activation f
     STRIPE_EXPECTED_ACCOUNT_ID: "acct_test",
   };
   assert.deepEqual(await verifiedStripeCurrencies(stripe, env), ["USD", "BRL"]);
+  await assert.rejects(
+    () => verifiedStripeCurrencies(stripe, { ...env, STRIPE_EXPECTED_ACCOUNT_ID: "acct_other" }),
+    /Unexpected Stripe account/,
+  );
   await assert.rejects(() =>
     verifiedStripeCurrencies(stripe, {
       ...env,

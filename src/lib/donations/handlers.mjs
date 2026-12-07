@@ -22,6 +22,7 @@ import { submitMajorGift, runJobs } from "./jobs.mjs";
 import { stripeWebhook, bitcoinWebhook } from "./webhooks.mjs";
 import { rateLimit } from "./db.mjs";
 import { paymentGETWith } from "./payment.mjs";
+import { unseal } from "./secrets.mjs";
 export const configGET = route(
   async () => response(publicConfig(await verifiedConfig())),
   { enabled: false },
@@ -44,30 +45,46 @@ export const checkoutPOST = route(
   },
   { write: true, limit: 10 },
 );
-export const statusGET = route(
-  async (request) => {
+export function statusGETWith({
+  lookup = getDonation,
+  limit = rateLimit,
+  refresh = refreshDonation,
+  decrypt = unseal,
+} = {}) {
+  return async (request) => {
     const { id, token } = statusCredentials(request);
-    const d = await getDonation(id, token);
-    await rateLimit(`status:${d.id}`, 20, 60);
+    const d = await lookup(id, token);
+    await limit(`status:${d.id}`, 20, 60);
     let current = d;
     if (
       d.provider_id &&
       (!d.last_checked_at ||
         Date.now() - new Date(d.last_checked_at).getTime() > 4000)
     )
-      current = await refreshDonation(d.id);
+      current = await refresh(d.id);
     const output = {
       id: d.id,
       status: current.status,
       provider: d.provider,
       frequency: d.frequency,
+      amount: Number(d.amount) / 100,
+      currency: d.currency,
       recurringStatus: current.recurring_status,
       cancellationScheduled: current.cancellation_scheduled,
       checkoutUrl: d.checkout_url,
       creationState: d.creation_state,
     };
+    // Only the status capability holder may recover an unfinished embedded
+    // Stripe checkout. Never return the other credentials in the sealed object.
+    if (d.provider === "stripe" && current.status === "pending" && d.checkout_ciphertext) {
+      const secret = decrypt(d.checkout_ciphertext)?.clientSecret;
+      if (typeof secret === "string" && secret) output.clientSecret = secret;
+    }
     return response(output);
-  },
+  };
+}
+export const statusGET = route(
+  statusGETWith(),
   { enabled: false, operational: true, limit: 600 },
 );
 export const paymentGET = route(paymentGETWith(), {

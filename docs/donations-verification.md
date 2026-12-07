@@ -60,3 +60,16 @@ Approve retention/privacy/fiscal wording and operational ownership before produc
 - Reconciliation sweeps recent terminal one-offs for 90 days; older backfills need an operator.
 - Public-consent withdrawal is implemented. Complete privacy erasure, capability-key rotation tooling and legally approved retention automation are not implemented.
 - Administrator logout clears the cookie; a copied session token expires within 30 minutes or on credential/allowlist/signing-key rotation, not through a per-token revocation database.
+
+## Launch smoke checklist (PR #15)
+
+Run on isolated Stripe sandbox and BTCPay REGTEST first. Treat automated fixtures and read-only account checks as separate from completed provider payments.
+
+| Flow | Acceptance checks |
+| --- | --- |
+| A. One-time card (USD/BRL) | Choose amount, enter details, refresh during pending checkout, finish embedded Stripe checkout, match the signed webhook and DB row, receive one confirmation, and verify refund reconciliation. Also verify decline and 3DS in sandbox. |
+| B. Monthly card | Complete first payment, open the private management link, request cancellation or use the Stripe portal. Verify renewal/failure and period-end cancellation; if the donor opts in to the wall, check approval and removal. |
+| C. One-time Bitcoin | Check named and direct/no-email flows, Lightning and on-chain, exact QR amount after refresh, signed settlement and no receipt promise for a direct gift. Test expiry and backend recovery after an interrupted checkout. Monthly Bitcoin remains off. |
+| D. Major gifts and moderation | Confirm major-gift submission reaches its designated inbox without changing the site's contact inbox, named admin can sign in and moderate an eligible profile, and private fields stay off the public wall. |
+
+For an interrupted creation, do not re-create a Bitcoin invoice blindly: check the canonical provider status first. Signed events can recover a validated association for a Stripe Checkout Session or a one-time Bitcoin invoice if a checkout response was lost. This does not recreate an unsaved checkout URL/client secret or cover events that never arrive.

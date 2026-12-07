@@ -213,3 +213,60 @@ test(
 test.after(async () => {
   if (enabled) await pool().end();
 });
+
+test("webhooks recover only canonically validated stranded checkout associations", { skip: !enabled }, async () => {
+  const { providerTruth } = await import("../src/lib/donations/providers.mjs");
+  const secret = "whsec_test_secret";
+  const d = await createCheckout(input(), { create: async () => { throw Error("lost response"); } }, cfg);
+  const sessionId = `cs_${d.id}`;
+  const payload = JSON.stringify({ id: `evt_${randomUUID()}`, type: "checkout.session.completed", data: { object: { id: sessionId, metadata: { donationId: d.id } } } });
+  const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret });
+  let amount = 999;
+  const stripe = { checkout: { sessions: { retrieve: async () => ({ id: sessionId, amount_total: amount, currency: "usd", client_reference_id: d.id, metadata: { donationId: d.id }, payment_status: "unpaid", status: "open" }) } } };
+  const truth = (row) => providerTruth(row, { stripe });
+  await assert.rejects(() => stripeWebhook(Buffer.from(payload), signature, { secret, truth }));
+  assert.equal((await getDonation(d.id, d.token)).provider_id, null);
+  amount = 1000;
+  await stripeWebhook(Buffer.from(payload), signature, { secret, truth });
+  assert.equal((await getDonation(d.id, d.token)).provider_id, sessionId);
+  assert.deepEqual(await stripeWebhook(Buffer.from(payload), signature, { secret, truth }), { duplicate: true });
+});
+
+test("BTCPay invoice recovery validates amount and never creates an invoice", { skip: !enabled }, async () => {
+  const { providerTruth } = await import("../src/lib/donations/providers.mjs");
+  const d = await createCheckout({ ...input(), provider: "btcpay" }, { create: async () => { throw Error("lost response"); } }, cfg);
+  const secret = "btc-secret", storeId = "store", invoiceId = `inv_${d.id}`;
+  const payload = JSON.stringify({ deliveryId: randomUUID(), type: "InvoiceSettled", storeId, invoiceId });
+  const signature = "sha256=" + createHmac("sha256", secret).update(payload).digest("hex");
+  let amount = "9.99";
+  const request = async (_path, options) => {
+    assert.equal(options?.method, undefined);
+    return { id: invoiceId, currency: "USD", amount, metadata: { orderId: d.id }, status: "Settled" };
+  };
+  const truth = (row) => providerTruth(row, { request });
+  await assert.rejects(() => bitcoinWebhook(Buffer.from(payload), signature, { secret, storeId, request, truth }));
+  assert.equal((await getDonation(d.id, d.token)).provider_id, null);
+  amount = "10.00";
+  await bitcoinWebhook(Buffer.from(payload), signature, { secret, storeId, request, truth });
+  const recovered = await getDonation(d.id, d.token);
+  assert.equal(recovered.provider_id, invoiceId);
+  assert.equal(recovered.status, "paid");
+  assert.deepEqual(await bitcoinWebhook(Buffer.from(payload), signature, { secret, storeId, request, truth }), { duplicate: true });
+});
+
+test("webhook association cannot be overwritten by a conflicting checkout finalization", { skip: !enabled }, async () => {
+  const { providerTruth } = await import("../src/lib/donations/providers.mjs");
+  let expose, release;
+  const started = new Promise((resolve) => { expose = resolve; });
+  const gate = new Promise((resolve) => { release = resolve; });
+  const creation = createCheckout(input(), { create: async (row) => { expose(row); await gate; return { providerId: `cs_conflict_${row.id}` }; } }, cfg);
+  const row = await started, sessionId = `cs_${row.id}`, secret = "whsec_test_secret";
+  const payload = JSON.stringify({ id: `evt_${randomUUID()}`, type: "checkout.session.completed", data: { object: { id: sessionId, metadata: { donationId: row.id } } } });
+  const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret });
+  const stripe = { checkout: { sessions: { retrieve: async () => ({ id: sessionId, amount_total: 1000, currency: "usd", client_reference_id: row.id, metadata: { donationId: row.id }, payment_status: "unpaid", status: "open" }) } } };
+  await stripeWebhook(Buffer.from(payload), signature, { secret, truth: (d) => providerTruth(d, { stripe }) });
+  release();
+  const result = await creation;
+  assert.equal(result.creationState, "uncertain");
+  assert.equal((await getDonation(row.id, result.token)).provider_id, sessionId);
+});

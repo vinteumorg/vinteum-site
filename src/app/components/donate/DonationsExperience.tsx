@@ -471,6 +471,11 @@ export function DonationsExperience() {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [status, setStatus] = useState("pending");
   const [payment, setPayment] = useState<BitcoinPayment | null>(null);
+  const [checkoutTotal, setCheckoutTotal] = useState<{
+    amount: number;
+    currency: Currency;
+    frequency: Frequency;
+  } | null>(null);
   const [paymentFailed, setPaymentFailed] = useState(false);
   const [managementUrl, setManagementUrl] = useState("");
   const key = useRef("");
@@ -569,12 +574,26 @@ export function DonationsExperience() {
         });
         if (!response.ok) throw Error();
         const result = await response.json();
+        if (
+          typeof result.amount === "number" && Number.isFinite(result.amount) &&
+          result.amount > 0 && ["USD", "BRL"].includes(result.currency) &&
+          ["once", "monthly"].includes(result.frequency)
+        ) {
+          setCheckoutTotal({
+            amount: result.amount,
+            currency: result.currency,
+            frequency: result.frequency,
+          });
+        } else {
+          setCheckoutTotal(null);
+        }
         setStatus(
           typeof result.status === "string" ? result.status : "pending",
         );
         if (
           (result.checkoutUrl && !checkout.checkoutUrl) ||
-          (result.clientSecret && !checkout.clientSecret)
+          (result.status === "pending" && result.clientSecret && !checkout.clientSecret) ||
+          (result.status !== "pending" && checkout.clientSecret)
         )
           setCheckout((current) =>
             current
@@ -582,7 +601,10 @@ export function DonationsExperience() {
                   ...current,
                   checkoutUrl:
                     safeLink(result.checkoutUrl ?? "") || current.checkoutUrl,
-                  clientSecret: result.clientSecret || current.clientSecret,
+                  clientSecret:
+                    result.status === "pending"
+                      ? result.clientSecret || current.clientSecret
+                      : undefined,
                 }
               : current,
           );
@@ -713,6 +735,7 @@ export function DonationsExperience() {
       setCheckout({ ...data, provider, direct });
       setStatus("pending");
       setPayment(null);
+      setCheckoutTotal(null);
       setPaymentFailed(false);
       try {
         sessionStorage.setItem(
@@ -771,6 +794,7 @@ export function DonationsExperience() {
     setCheckout(null);
     setStatus("pending");
     setPayment(null);
+    setCheckoutTotal(null);
     setPaymentFailed(false);
     setDraft(createDraft());
     navigate("amount");
@@ -1255,6 +1279,7 @@ export function DonationsExperience() {
               )}
             </p>
           ) : checkout.provider === "stripe" &&
+            status === "pending" &&
             checkout.clientSecret &&
             config?.stripe?.publishableKey ? (
             <StripeDonationCheckout
@@ -1262,17 +1287,23 @@ export function DonationsExperience() {
               publishableKey={config.stripe.publishableKey}
               onComplete={() => void refresh()}
             />
-          ) : checkout.provider === "btcpay" && payment ? (
+          ) : checkout.provider === "btcpay" && payment && checkoutTotal ? (
             <BitcoinPaymentPanel
               key={payment.methods[0].uri}
               payment={payment}
-              amount={amount}
-              frequency={draft.frequency}
+              amount={checkoutTotal.amount}
+              frequency={checkoutTotal.frequency}
               locale={locale}
               expired={status === "expired"}
               checkoutUrl={checkout.checkoutUrl}
               t={t}
-              money={money}
+              money={(value) =>
+                new Intl.NumberFormat(locale === "BR" ? "pt-BR" : "en-US", {
+                  style: "currency",
+                  currency: checkoutTotal.currency,
+                  maximumFractionDigits: value % 1 ? 2 : 0,
+                }).format(value)
+              }
               onRefresh={() => {
                 void loadPayment();
                 void refresh();

@@ -22,6 +22,11 @@ export async function verifiedStripeCurrencies(
     503,
   );
   const account = await stripe.accounts.retrieve();
+  check(
+    !env.STRIPE_EXPECTED_ACCOUNT_ID || account.id === env.STRIPE_EXPECTED_ACCOUNT_ID,
+    "Unexpected Stripe account",
+    503,
+  );
   // Sandbox activation flags can remain false while test payments succeed.
   // Only an explicit test key bypasses the live activation gate; the operator's
   // tested currency allowlist and country support checks still apply.
@@ -62,7 +67,7 @@ export async function verifiedConfig(cfg = config()) {
         methods.some(
           (m) =>
             m.enabled === true &&
-            ["BTC", "BTC-CHAIN", "BTC-LightningNetwork"].includes(
+            ["BTC", "BTC-CHAIN", "BTC-LN", "BTC-LightningNetwork"].includes(
               m.paymentMethodId,
             ),
         );

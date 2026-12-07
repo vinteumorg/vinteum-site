@@ -151,8 +151,8 @@ export async function createCheckout(body, providers = {}, cfg = config()) {
         checkoutUrl: created.checkoutUrl,
       }),
     );
-    await pool().query(
-      "UPDATE donations SET creation_state='created',provider_id=$2,checkout_url=$3,offering_id=$4,plan_id=$5,checkout_ciphertext=$6,updated_at=now() WHERE id=$1",
+    const finalized = await pool().query(
+      "UPDATE donations SET creation_state='created',provider_id=$2,checkout_url=$3,offering_id=$4,plan_id=$5,checkout_ciphertext=$6,updated_at=now() WHERE id=$1 AND (provider_id IS NULL OR provider_id=$2)",
       [
         id,
         created.providerId,
@@ -162,6 +162,7 @@ export async function createCheckout(body, providers = {}, cfg = config()) {
         seal(output),
       ],
     );
+    check(finalized.rowCount === 1, "Checkout association conflict", 503);
     return output;
   } catch {
     await pool().query(
@@ -294,6 +295,7 @@ export async function processEvent(
   eventId,
   id,
   truthFn = providerTruth,
+  recoveryId = null,
 ) {
   return transaction(async (db) => {
     const d = (
@@ -308,8 +310,19 @@ export async function processEvent(
       [provider, eventId, id],
     );
     if (!inserted.rowCount) return { duplicate: true };
-    check(d.provider_id, "Checkout not yet available", 503);
-    await applyTruth(db, d, await truthFn(d));
+    if (recoveryId)
+      check(!d.provider_id || d.provider_id === recoveryId, "Checkout association conflict", 503);
+    check(d.provider_id || recoveryId, "Checkout not yet available", 503);
+    // Validate the canonical processor object against the locked local donation
+    // before writing any association. Failure rolls back event deduplication too.
+    const candidate = d.provider_id ? d : { ...d, provider_id: recoveryId };
+    const truth = await truthFn(candidate);
+    if (!d.provider_id)
+      await db.query(
+        "UPDATE donations SET provider_id=$2,creation_state='created',updated_at=now() WHERE id=$1",
+        [d.id, recoveryId],
+      );
+    await applyTruth(db, d, truth);
     return { duplicate: false };
   });
 }
