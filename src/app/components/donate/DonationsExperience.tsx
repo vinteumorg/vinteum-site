@@ -895,6 +895,8 @@ export function DonationsExperience() {
     </div>
   );
   const titleParts = t("hero.title").split(/<\/?em>/);
+  // Pix only exists for a one-off payment in BRL; card is the honest label otherwise.
+  const pixPossible = currency === "BRL" && draft.frequency !== "monthly";
   let body: ReactNode;
   if (screen === "amount")
     body = (
@@ -1129,9 +1131,19 @@ export function DonationsExperience() {
                 {provider === "stripe" ? "▤" : "₿"}
               </span>
               <span>
-                <b>{t(provider === "stripe" ? "pay.card" : "pay.btc")}</b>
+                <b>
+                  {provider === "stripe"
+                    ? t(
+                        pixPossible
+                          ? "pay.cardPix"
+                          : "pay.card",
+                      )
+                    : t("pay.btc")}
+                </b>
                 <small>
-                  {t(provider === "stripe" ? "pay.cardSub" : "pay.btcSub")}
+                  {provider === "stripe"
+                    ? t(pixPossible ? "pay.cardPixSub" : "pay.cardSub")
+                    : t("pay.btcSub")}
                 </small>
               </span>
               <span className="radio" />
@@ -1225,7 +1237,11 @@ export function DonationsExperience() {
         </div>
         <h3 tabIndex={-1}>{t("done.title")}</h3>
         <p className="sub">{t("done.sub")}</p>
-        {!checkout.direct && <p className="note">{t("ui.pendingReceipt")}</p>}
+        {checkout.direct ? null : draft.email ? (
+          <p className="note">{t("done.receipt", { email: draft.email })}</p>
+        ) : (
+          <p className="note">{t("ui.confirmedNote")}</p>
+        )}
         {draft.frequency === "monthly" && draft.recognition && (
           <div className="ack-status">
             <b>{t("done.ackTitle")}</b>
@@ -1233,7 +1249,7 @@ export function DonationsExperience() {
             <Link href="/donate/supporters">{t("done.wall")}</Link>
           </div>
         )}
-        {checkout.manageToken && (
+        {draft.frequency === "monthly" && checkout.manageToken && (
           <Link
             className="btn btn-ghost"
             href={`/donate/manage#id=${encodeURIComponent(checkout.id)}&token=${encodeURIComponent(checkout.manageToken)}`}
@@ -1241,7 +1257,7 @@ export function DonationsExperience() {
             {t("ui.manage")}
           </Link>
         )}
-        {managementUrl && (
+        {draft.frequency === "monthly" && managementUrl && (
           <a
             className="btn btn-ghost"
             href={managementUrl}

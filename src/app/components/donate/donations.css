@@ -250,7 +250,7 @@
 }
 .donations .panel-foot {
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 22px;
 }
 .donations .panel-head {
   display: flex;
@@ -644,6 +644,22 @@
 .donations .btn-ghost {
   border: 1px solid var(--line-2);
   color: var(--text);
+}
+/* Stacked blocks in the panel need breathing room; the success state adds a
+   note, a management button and the footer button in sequence. */
+.donations .panel .note + .btn,
+.donations .panel .note + a.btn,
+.donations .panel .ack-status + .btn,
+.donations .panel .ack-status + a.btn {
+  margin-top: 18px;
+}
+.donations .panel a.btn + .btn,
+.donations .panel .btn + a.btn,
+.donations .panel a.btn + a.btn {
+  margin-top: 12px;
+}
+.donations .panel .success-icon + h3 {
+  margin-top: 20px;
 }
 .donations .btn-ghost:hover {
   border-color: var(--line-mint);

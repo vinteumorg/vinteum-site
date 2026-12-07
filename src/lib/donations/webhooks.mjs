@@ -3,6 +3,21 @@ import { check, verifyHmac } from "./core.mjs";
 import { pool } from "./db.mjs";
 import { processEvent } from "./service.mjs";
 import { providerTruth, stripeClient, btcpayRequest, storePath } from "./providers.mjs";
+/** Records the event, then tries to deliver what it queued without blocking the
+ * provider's request. The scheduled tick retries anything that fails here.
+ */
+async function settle(...args) {
+  const result = await processEvent(...args);
+  if (result && !result.duplicate) {
+    // Imported lazily: the webhook module stays free of the scheduler's imports,
+    // and a delivery problem can never fail the provider's request.
+    import("./jobs.mjs")
+      .then((module) => module.kickOutbox())
+      .catch(() => {});
+  }
+  return result;
+}
+
 export async function stripeWebhook(
   raw,
   signature,
@@ -71,7 +86,7 @@ export async function stripeWebhook(
       )
     ).rows[0];
     check(found, "Donation not yet available", 503);
-    return processEvent("stripe", event.id, found.id, truth);
+    return settle("stripe", event.id, found.id, truth);
   }
   let subscriptionId = event.type.startsWith("customer.subscription.")
     ? obj.id
@@ -102,7 +117,7 @@ export async function stripeWebhook(
     check(!donationId, "Donation not yet available", 503);
     return { ignored: true };
   }
-  return processEvent(
+  return settle(
     "stripe", event.id, found.id, truth,
     event.type.startsWith("checkout.session.") ? obj.id : null,
   );
@@ -165,7 +180,7 @@ export async function bitcoinWebhook(
     check(!donationId, "Donation not yet available", 503);
     return { ignored: true };
   }
-  return processEvent(
+  return settle(
     "btcpay",
     event.originalDeliveryId || event.deliveryId,
     found.id,

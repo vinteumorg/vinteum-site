@@ -898,7 +898,9 @@
       "monthlyBtc": "Doações mensais em Bitcoin são pagas manualmente: você recebe um lembrete e uma nova cobrança todo mês.",
       "cta": "Doar {amount}",
       "ctaMonthly": "Doar {amount}/mês",
-      "disclaimer": "Seus dados nunca são publicados sem sua permissão. Os provedores de pagamento processam apenas o necessário para concluir a doação."
+      "disclaimer": "Seus dados nunca são publicados sem sua permissão. Os provedores de pagamento processam apenas o necessário para concluir a doação.",
+      "cardPix": "Cartão ou Pix",
+      "cardPixSub": "Cartão, Pix e carteiras compatíveis, quando disponíveis"
     },
     "sum": {
       "donation": "Doação",
@@ -1039,7 +1041,8 @@
       "monthlyUnavailable": "Os lembretes mensais Bitcoin não estão configurados. Escolha uma doação única ou cartão.",
       "newInvoice": "Gerar nova invoice",
       "pendingReceipt": "Pagamento confirmado. O provedor enviará as informações de recibo e assinatura.",
-      "failedSafe": "O pagamento não foi confirmado. Confira o status no provedor antes de tentar novamente."
+      "failedSafe": "O pagamento não foi confirmado. Confira o status no provedor antes de tentar novamente.",
+      "confirmedNote": "Pagamento confirmado. Obrigado."
     },
     "validation": {
       "organization": "Informe o nome da organização.",

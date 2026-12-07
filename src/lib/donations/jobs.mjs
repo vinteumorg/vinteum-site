@@ -29,44 +29,80 @@ export async function submitMajorGift(body) {
   });
   return { ok: true };
 }
+/** Donor-facing mail: plain text, no tracking, no marketing, one clear action. */
 const copy = {
   en: {
     "cancellation-scheduled": [
-      "Cancellation scheduled",
-      "Your monthly contribution will stop at the end of the current paid period. It has not been cancelled immediately.",
+      "Your monthly support is scheduled to end",
+      "Your monthly contribution stays active until the end of the current paid period, then stops. Nothing else is needed from you.",
     ],
     confirmation: [
-      "Donation confirmed",
-      "Thank you. Your payment has been confirmed by the payment processor. This message is not a tax receipt.",
+      "Thank you — your donation to Vinteum is confirmed",
+      "Your {amount} donation is confirmed. Thank you.\n\nVinteum funds open-source Bitcoin developers in Brazil and Latin America: protocol work, audits, and the people who maintain the tools everyone builds on.\n\n{renewal}",
     ],
     recognition: [
-      "Recognition request received",
-      "Your optional public profile is awaiting review. It will not be published without approval.",
+      "We received your request to appear as a supporter",
+      "Your optional public profile is in review. It goes on the supporters page only after a moderator approves it, and you can withdraw it at any time from your management link.",
     ],
     cancellation: [
-      "Monthly contribution cancelled",
-      "Your monthly contribution or manual Bitcoin commitment has been cancelled. Thank you for your support.",
+      "Your monthly support has ended",
+      "Your monthly contribution has ended. Thank you for supporting open-source Bitcoin development, and you are welcome back whenever it makes sense for you.",
     ],
   },
   pt: {
     "cancellation-scheduled": [
-      "Cancelamento agendado",
-      "Sua contribuição mensal será encerrada ao fim do período pago atual. O cancelamento não é imediato.",
+      "Seu apoio mensal tem data para encerrar",
+      "Sua contribuição mensal segue ativa até o fim do período pago atual e depois para. Você não precisa fazer mais nada.",
     ],
     confirmation: [
-      "Doação confirmada",
-      "Obrigado. Seu pagamento foi confirmado pelo processador. Esta mensagem não é um recibo fiscal.",
+      "Obrigado — sua doação para a Vinteum foi confirmada",
+      "Sua doação de {amount} está confirmada. Obrigado.\n\nA Vinteum financia desenvolvedores de Bitcoin open source no Brasil e na América Latina: trabalho de protocolo, auditorias e as pessoas que mantêm as ferramentas em que todo mundo se apoia.\n\n{renewal}",
     ],
     recognition: [
-      "Solicitação de reconhecimento recebida",
-      "Seu perfil público opcional está aguardando revisão. A publicação depende de aprovação.",
+      "Recebemos seu pedido para aparecer como apoiador",
+      "Seu perfil público opcional está em revisão. Ele só entra na página de apoiadores depois que um moderador aprova, e você pode retirar a qualquer momento pelo seu link de gestão.",
     ],
     cancellation: [
-      "Contribuição mensal cancelada",
-      "Sua contribuição mensal ou compromisso manual em Bitcoin foi cancelado. Obrigado pelo apoio.",
+      "Seu apoio mensal foi encerrado",
+      "Sua contribuição mensal terminou. Obrigado por apoiar o desenvolvimento open source de Bitcoin, e a porta fica aberta para quando fizer sentido.",
     ],
   },
 };
+
+/** Renewal wording differs by rail: card renews itself, Bitcoin needs a payment. */
+function renewalLine(payload) {
+  if (payload.frequency !== "monthly") return "";
+  const pt = payload.locale === "pt";
+  return payload.provider === "btcpay"
+    ? (pt
+        ? "Seu apoio é mensal e você recebe uma fatura nova a cada mês para pagar em Bitcoin."
+        : "Your support is monthly and you receive a new invoice each month to pay in Bitcoin.")
+    : (pt
+        ? "Seu apoio é mensal e renova automaticamente no cartão."
+        : "Your support is monthly and renews automatically on your card.");
+}
+
+function money(payload) {
+  const value = Number(payload.amount || 0) / 100;
+  if (!value) return "";
+  const formatted = value.toLocaleString(payload.locale === "pt" ? "pt-BR" : "en-US", {
+    style: "currency",
+    currency: payload.currency || "USD",
+  });
+  return formatted;
+}
+/** Best-effort delivery right after a settlement so a receipt does not wait for
+ * the next timer tick. Failures are swallowed on purpose: the outbox row stays
+ * queued and the timer retries it.
+ */
+export async function kickOutbox() {
+  try {
+    await drainOutbox({ limit: 10 });
+  } catch {
+    /* the scheduled tick owns retries */
+  }
+}
+
 export async function deliverOutbox(row) {
   if (row.kind === "newsletter") return subscribeNewsletter(row.payload);
   const p = row.payload;
@@ -83,6 +119,11 @@ export async function deliverOutbox(row) {
     const localized = copy[p.locale] || copy.en;
     check(localized[row.kind], "Unknown email type", 503);
     [subject, content] = localized[row.kind];
+    content = content
+      .replace("{amount}", money(p))
+      .replace("{renewal}", renewalLine(p))
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
     to = p.email;
   }
   if (row.donation_id) {

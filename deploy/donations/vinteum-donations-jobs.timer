@@ -1,9 +1,9 @@
 [Unit]
-Description=Run the Vinteum donations jobs tick every fifteen minutes
+Description=Run the Vinteum donations jobs tick every two minutes
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=15min
+OnUnitActiveSec=2min
 AccuracySec=30s
 Unit=vinteum-donations-jobs.service
 
