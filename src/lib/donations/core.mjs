@@ -75,16 +75,33 @@ export function safeUrl(value) {
   check(u.href.length <= 2048, "URL too long");
   return u.href;
 }
+export function donationsDatabaseUrl(env = process.env) {
+  return env.DONATIONS_DATABASE_URL;
+}
+export function stripeKeyMode(key = "") {
+  return /^(sk|rk)_test_/.test(key) ? "test"
+    : /^(sk|rk)_live_/.test(key) ? "live" : null;
+}
+function hasBitcoinPlans(env) {
+  if (env.BTCPAY_MONTHLY_OFFERING_ID?.trim()) return true;
+  try {
+    const plans = JSON.parse(env.BTCPAY_MONTHLY_PLANS || "{}");
+    return Object.values(plans || {}).some(
+      (plan) => typeof plan?.offeringId === "string" && plan.offeringId.trim(),
+    );
+  } catch {
+    return false;
+  }
+}
 export function config(env = process.env) {
   const enabled = env.DONATIONS_ENABLED === "true";
   const live = env.DONATIONS_ALLOW_LIVE === "true";
-  if (env.STRIPE_SECRET_KEY)
-    check(
-      /^sk_test_/.test(env.STRIPE_SECRET_KEY) ||
-        (live && /^sk_live_/.test(env.STRIPE_SECRET_KEY)),
-      "Live Stripe disabled",
-      503,
-    );
+  const stripeMode = stripeKeyMode(env.STRIPE_SECRET_KEY);
+  const publishable = env.STRIPE_PUBLISHABLE_KEY || "";
+  const stripeEnabled = enabled &&
+    stripeMode === (live ? "live" : "test") &&
+    publishable.startsWith(`pk_${stripeMode}_`) &&
+    Boolean(env.STRIPE_WEBHOOK_SECRET);
   const origin = env.DONATIONS_ORIGIN || "";
   if (enabled) {
     check(
@@ -93,7 +110,7 @@ export function config(env = process.env) {
       "Capability encryption unavailable",
       503,
     );
-    check(Boolean(env.DATABASE_URL), "Database unavailable", 503);
+    check(Boolean(donationsDatabaseUrl(env)), "Database unavailable", 503);
     check(
       /^https:\/\//.test(origin) ||
         /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin),
@@ -144,14 +161,8 @@ export function config(env = process.env) {
     origin,
     live,
     currencies,
-    stripeEnabled:
-      enabled &&
-      Boolean(
-        env.STRIPE_SECRET_KEY &&
-        env.STRIPE_PUBLISHABLE_KEY &&
-        env.STRIPE_WEBHOOK_SECRET,
-      ),
-    stripePublishableKey: env.STRIPE_PUBLISHABLE_KEY || null,
+    stripeEnabled,
+    stripePublishableKey: stripeEnabled ? publishable : null,
     bitcoinEnabled:
       enabled &&
       env.BTCPAY_ENABLED === "true" &&
@@ -164,7 +175,7 @@ export function config(env = process.env) {
     bitcoinMonthlyEnabled:
       enabled &&
       env.BTCPAY_MANUAL_PLEDGES === "true" &&
-      Boolean(env.BTCPAY_MONTHLY_OFFERING_ID || env.BTCPAY_MONTHLY_PLANS),
+      hasBitcoinPlans(env),
   };
 }
 export function validateCheckout(body, cfg = config()) {

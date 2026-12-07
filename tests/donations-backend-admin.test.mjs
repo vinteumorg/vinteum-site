@@ -12,8 +12,7 @@ import {
   adminModerateProfile,
   adminAuditLog,
 } from "../src/lib/donations/admin.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
-const enabled = !!process.env.DATABASE_URL;
+const enabled = !!process.env.DONATIONS_DATABASE_URL;
 test(
   "moderation requires paid monthly consent; approval readback is public-safe; removal audited",
   { skip: !enabled },

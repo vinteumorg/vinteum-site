@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 let fixture;
 test.before(async () => {
-  fixture = await mkdtemp(join(process.env.TMPDIR, "donations-provider-"));
+  fixture = await mkdtemp(join(tmpdir(), "donations-provider-"));
   process.env.BTCPAY_NETWORK_ATTESTATION_FILE = join(fixture, "evidence.json");
   process.env.BTCPAY_STORE_ID = "test-store";
   process.env.BTCPAY_TEST_NETWORK = "true";

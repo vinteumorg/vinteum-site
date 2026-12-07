@@ -41,15 +41,9 @@ The schema is in `migrations/001_donations.sql`. Use a separate database and lea
 - Sharp for decoding and re-encoding uploaded avatars, with a persistent PostgreSQL image store. No image hosting subscription is required.
 - Existing Resend account for transactional mail. `DONATIONS_FROM_EMAIL` sets the donation sender (`donations@mail.vinteum.org` in production) and falls back to `RESEND_FROM_EMAIL`, which stays the contact-form sender.
 - Existing Ghost membership store for explicitly opted-in newsletter enrollment. This is not a new subscriber database.
-- A scheduler invoking the authenticated donations jobs endpoint for reconciliation and outbox delivery. Nothing schedules it in staging today: webhooks are the primary path and a missed webhook is only repaired when something calls the endpoint.
+- A local systemd timer for reconciliation and outbox delivery. Webhooks are the primary path; the jobs tick repairs missed events and delivers queued messages.
 
-`deploy/donations/` carries the pieces that live outside the repository: `run-jobs.sh`, the systemd unit and timer, and `install-jobs-timer.sh`, which installs them and runs one tick as a smoke test. On a host that already has the app environment file:
-
-```bash
-sudo ./deploy/donations/install-jobs-timer.sh /path/to/app.env https://www.vinteum.org
-```
-
-The timer runs every fifteen minutes. It is not what removes a cancelled supporter from the wall: webhooks do that at the event. The timer covers two slower paths, outbox delivery and repairing a webhook that never arrived, so a shorter interval buys nothing except faster receipts.
+For the exe.dev production procedure, see [the VM runbook](donations-vm.md). The installer uses fixed paths and runs a smoke tick before enabling the fifteen-minute timer. The restricted service runs the local Node CLI as `exedev`; it does not call the HTTP endpoint or need a cron HTTP secret. The timer covers outbox delivery and missed webhooks; webhooks normally update the supporter wall at the event.
 
 No new paid SaaS contract is required by this design. A production database still needs capacity, backups, monitoring and an assigned operator; allocating those resources is a rollout prerequisite, not a consequence of merging the code.
 
@@ -59,7 +53,7 @@ Start with `.env.donations.example`. All values are server-side unless a public 
 
 `DONATIONS_ORIGIN` must exactly match the browser-visible origin. Monetary configuration is in integer minor units: `2500` means USD 25.00 or BRL 25.00, depending on the named currency. The HTTP frontend adapter accepts major units and normalizes them before applying server-side amount/currency limits. A symbol displayed in the browser does not choose the processor currency.
 
-Keep `DONATIONS_TRUST_PROXY=false` unless the deployment sits behind a trusted reverse proxy that **replaces** `X-Real-IP`, blocks direct application access and sets `DONATIONS_PROXY_IP_HEADER=x-real-ip`. Arbitrary `X-Forwarded-For` is never trusted by the donations limiter. Do not log request bodies or Authorization/idempotency headers. Status polling sends its capability in `Authorization: Bearer`, not in the URL; query-token requests are rejected.
+Keep `DONATIONS_TRUST_PROXY=false` unless the deployment sits behind a trusted reverse proxy that **replaces** `X-Real-IP`, blocks direct application access and sets `DONATIONS_PROXY_IP_HEADER=x-real-ip`. On exe.dev, leave it false: `X-Real-IP` replacement has not been verified. Requests then share a rate-limit bucket, so unrelated visitors can affect one another. Arbitrary `X-Forwarded-For` is never trusted by the donations limiter. Do not log request bodies or Authorization/idempotency headers. Status polling sends its capability in `Authorization: Bearer`, not in the URL; query-token requests are rejected.
 
 ## Stripe setup
 
@@ -103,7 +97,7 @@ Sessions are signed, expire, use Secure/HttpOnly/SameSite cookies and are checke
 
 Use a stable random `DONATIONS_TOKEN_SECRET` of at least 32 characters, stored and backed up outside the repository. It encrypts checkout replay and management capabilities with AES-GCM. Losing or casually replacing it prevents recovery of existing private links; key rotation needs a migration. A UUIDv4 checkout idempotency key also acts as an unguessable replay capability and must not be logged.
 
-The durable outbox separates payment/webhook transactions from delivery. Schedule `POST /api/donations/jobs` with `Authorization: Bearer <DONATIONS_CRON_SECRET>` from a trusted scheduler. Use a secret manager or private environment file; do not put the token in a cron command URL, browser link or repository. Verify job execution, retry behavior and failed-delivery monitoring before production. A successful form submission means acceptance by the backend/outbox, not proof that the recipient's inbox received an email.
+The durable outbox separates payment/webhook transactions from delivery. On exe.dev, install the local systemd jobs timer as described in the VM runbook; it needs no HTTP cron secret. Verify job execution, retry behavior and failed-delivery monitoring before production. A successful form submission means acceptance by the backend/outbox, not proof that the recipient's inbox received an email.
 
 Transactional acknowledgements, recognition review notices and cancellation notices are distinct from newsletter enrollment. Newsletter jobs use the existing Ghost membership store and preserve existing subscription choices; a donation without explicit newsletter consent does not enqueue marketing enrollment. Native manual Bitcoin reminders must be configured and verified with BTCPay's actual email settings.
 

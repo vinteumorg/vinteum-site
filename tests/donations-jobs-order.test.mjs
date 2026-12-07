@@ -15,8 +15,9 @@ test("runJobs delivers e-mail before reconciling and returns both phases", async
       order.push("reconcile");
       return { checked: 3, failed: 0 };
     },
+    prune: async () => order.push("prune"),
   });
-  assert.deepEqual(order, ["outbox", "reconcile"]);
+  assert.deepEqual(order, ["outbox", "reconcile", "prune"]);
   assert.deepEqual(result.emails, { sent: 2, failed: 0 });
   assert.deepEqual(result.reconciliation, { checked: 3, failed: 0 });
 });

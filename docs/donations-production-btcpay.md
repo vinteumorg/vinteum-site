@@ -36,7 +36,9 @@ Store **Donations** → Webhooks → Create
   `PaymentReminder`
 - Automatic redelivery: on.
 
-## 3. Monthly offering (only for Bitcoin monthly in production)
+## 3. Monthly offering (later rollout only)
+
+For the first launch, keep monthly Bitcoin disabled and leave both offering and plans blank. Do not create or enable an offering until its separate rollout is authorized and tested.
 
 Store **Donations** → Offerings → Create
 (`https://pay.vinteum.org/stores/CACCZjm2Cd9bXcXf3EBxHAKoSAtHCuTQsS5AoYE5MpeM/offerings`),
@@ -59,8 +61,9 @@ BTCPAY_STORE_ID=CACCZjm2Cd9bXcXf3EBxHAKoSAtHCuTQsS5AoYE5MpeM
 BTCPAY_WEBHOOK_SECRET=<webhook secret>
 BTCPAY_TEST_NETWORK=false
 BTCPAY_NETWORK_ATTESTATION_FILE=
-BTCPAY_MANUAL_PLEDGES=true
-BTCPAY_MONTHLY_OFFERING_ID=<offering id>
+BTCPAY_MANUAL_PLEDGES=false
+BTCPAY_MONTHLY_OFFERING_ID=
+BTCPAY_MONTHLY_PLANS=
 DONATIONS_ALLOW_LIVE=false
 ```
 
@@ -79,11 +82,8 @@ Without this, a Bitcoin monthly donor is never reminded and the plan simply laps
 
 ## 6. Verify before announcing
 
-1. Restart the service and read `GET /api/donations/config`: `btcpay.enabled` true and
-   `btcpay.monthlyEnabled` matching the offering you configured.
-2. Send one small real donation of each kind you intend to offer and confirm the
-   donation row, the signed webhook delivery and the confirmation e-mail.
-3. Only then set `DONATIONS_ENABLED=true` (the page switch) and, when authorized,
-   `DONATIONS_ALLOW_LIVE=true`.
+1. With both rollout flags false, restart the service and check `GET /api/donations/config`. Mainnet Bitcoin should remain unavailable and monthly disabled.
+2. After owner authorization, set `DONATIONS_ALLOW_LIVE=true` and `DONATIONS_ENABLED=true` for a controlled live smoke test. Confirm configuration, a small real one-off donation, its signed webhook, database state and confirmation email before announcing. Do not test monthly until its separate configuration and authorization are complete.
+3. On failure, set `DONATIONS_ENABLED=false` to restore Geyser; retain credentials, database, webhook processing and reconciliation for existing payments.
 
-Everything here is mainnet: any payment used to verify spends real money.
+Everything here is mainnet: any payment used to verify spends real money. See [the VM runbook](donations-vm.md) for deployment prerequisites.

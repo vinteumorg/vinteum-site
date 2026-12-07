@@ -79,9 +79,37 @@ test("payment config fails closed without explicit flags and valid origin", () =
   assert.throws(() =>
     config({
       DONATIONS_ENABLED: "true",
-      DATABASE_URL: "postgres://x",
-      DONATIONS_ORIGIN: "https://example.org",
-      STRIPE_SECRET_KEY: "sk_live_fake",
+      DONATIONS_DATABASE_URL: "postgres://x",
+      DONATIONS_ORIGIN: "not a URL",
+      DONATIONS_TOKEN_SECRET: "a-test-token-secret-32-characters",
     }),
   );
+});
+test("restricted live Stripe keys only enable intake in matching live mode", () => {
+  const env = {
+    DONATIONS_ENABLED: "true",
+    DONATIONS_DATABASE_URL: "postgres://x",
+    DONATIONS_ORIGIN: "https://example.org",
+    DONATIONS_TOKEN_SECRET: "a-test-token-secret-32-characters",
+    STRIPE_SECRET_KEY: "rk_live_fixture",
+    STRIPE_PUBLISHABLE_KEY: "pk_live_fixture",
+    STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+  };
+  assert.equal(config(env).stripeEnabled, false);
+  const live = { ...env, DONATIONS_ALLOW_LIVE: "true" };
+  assert.equal(config(live).stripeEnabled, true);
+  assert.equal(config({ ...live, STRIPE_PUBLISHABLE_KEY: "pk_test_fixture" }).stripeEnabled, false);
+  assert.equal(config({ ...live, DONATIONS_ENABLED: "false" }).stripeEnabled, false);
+});
+test("empty BTCPay plan JSON does not enable monthly checkout", () => {
+  const env = {
+    DONATIONS_ENABLED: "true",
+    DONATIONS_DATABASE_URL: "postgres://x",
+    DONATIONS_ORIGIN: "https://example.org",
+    DONATIONS_TOKEN_SECRET: "a-test-token-secret-32-characters",
+    BTCPAY_MANUAL_PLEDGES: "true",
+    BTCPAY_MONTHLY_PLANS: "{}",
+  };
+  assert.equal(config(env).bitcoinMonthlyEnabled, false);
+  assert.equal(config({ ...env, BTCPAY_MONTHLY_OFFERING_ID: "fixture" }).bitcoinMonthlyEnabled, true);
 });

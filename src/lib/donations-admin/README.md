@@ -2,7 +2,7 @@
 
 ## Server configuration
 
-- `DATABASE_URL` (or `DONATIONS_DATABASE_URL`): migrated persistent PostgreSQL database. The login limiter fails closed when storage is unavailable.
+- `DONATIONS_DATABASE_URL`: dedicated, migrated PostgreSQL database. The login limiter fails closed when storage is unavailable.
 - `DONATIONS_ADMIN_ORIGIN`: exact public **HTTPS origin**, for example `https://vinteum.org`, without a trailing slash. This is independent of the internal HTTP address Next listens on behind the TLS proxy.
 - `DONATIONS_ADMIN_SESSION_SECRET`: independent random secret, at least 32 bytes. Generate using `node -p "require('node:crypto').randomBytes(48).toString('hex')"`; keep it in server secret storage.
 - `DONATIONS_ADMIN_USERS`: JSON array of explicitly authorized named users, each `{ "username": "…", "salt": "…", "hash": "…" }`. No default account/password exists. `salt` is 16–64 random bytes encoded as lowercase hex. `hash` is a 64-byte scrypt result encoded as lowercase hex, derived using Node's default scrypt parameters and the salt decoded from hex. Reject malformed or duplicate account definitions rather than partially enabling them.

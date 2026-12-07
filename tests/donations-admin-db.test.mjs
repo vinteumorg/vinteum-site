@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 
-const configured=Boolean(process.env.DONATIONS_DATABASE_URL || process.env.DATABASE_URL);
+const configured=Boolean(process.env.DONATIONS_DATABASE_URL);
 test('persistent administrator login limit is shared across instances and denies after five attempts', {skip:!configured}, async()=>{
   const {createLoginLimiter}=await import('../src/lib/donations-admin/rate.mjs');
   const {rateLimit,migrate,pool}=await import('../src/lib/donations/db.mjs');

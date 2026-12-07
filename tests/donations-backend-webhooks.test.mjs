@@ -13,8 +13,7 @@ import {
   bitcoinWebhook,
 } from "../src/lib/donations/webhooks.mjs";
 import { submitMajorGift, drainOutbox } from "../src/lib/donations/jobs.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
-const enabled = !!process.env.DATABASE_URL;
+const enabled = !!process.env.DONATIONS_DATABASE_URL;
 const cfg = {
   enabled: true,
   stripeEnabled: true,
@@ -108,6 +107,7 @@ test(
   "major gifts persist once and outbox retries failed transport with stable idempotency",
   { skip: !enabled },
   async () => {
+    process.env.DONATIONS_MAJOR_GIFTS_TO_EMAIL = "gifts@example.org";
     const body = {
       name: "Donor",
       email: `${randomUUID()}@example.org`,

@@ -8,7 +8,7 @@ import { monthlyPlan } from "../src/lib/donations/plans.mjs";
 // Greenfield routes and POST/PUT semantics follow the v2.4.7 controller.
 function fixture(t, options = {}) {
   const env = {
-    DATABASE_URL: "postgres://fixture.invalid/no-network",
+    DONATIONS_DATABASE_URL: "postgres://fixture.invalid/no-network",
     BTCPAY_URL: "https://btcpay.fixture.invalid",
     BTCPAY_STORE_ID: "store-fixture",
     BTCPAY_MONTHLY_OFFERING_ID: "offering-fixture",

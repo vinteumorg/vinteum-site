@@ -11,8 +11,7 @@ import { pool, migrate } from "../src/lib/donations/db.mjs";
 import { createCheckout, getDonation } from "../src/lib/donations/service.mjs";
 import { reconcile } from "../src/lib/donations/jobs.mjs";
 import { route, response } from "../src/lib/donations/http.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
-const enabled = !!process.env.DATABASE_URL;
+const enabled = !!process.env.DONATIONS_DATABASE_URL;
 process.env.DONATIONS_TOKEN_SECRET =
   "test-only-for-audit-not-production-123456789";
 const cfg = {

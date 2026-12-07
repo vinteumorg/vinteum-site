@@ -13,8 +13,7 @@ import {
   processEvent,
   manageDonation,
 } from "../src/lib/donations/service.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
-const enabled = !!process.env.DATABASE_URL;
+const enabled = !!process.env.DONATIONS_DATABASE_URL;
 const cfg = {
   enabled: true,
   origin: "https://example.org",

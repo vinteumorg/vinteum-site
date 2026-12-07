@@ -1,21 +1,19 @@
 #!/bin/sh
-# Installs the donations jobs timer. Run as root on the app server.
-#   install-jobs-timer.sh /path/to/app.env https://www.vinteum.org
+# Run as root after migration on the Vinteum exe.dev VM.
 set -eu
-ENV_FILE=${1:?usage: install-jobs-timer.sh ENV_FILE ORIGIN}
-ORIGIN=${2:?usage: install-jobs-timer.sh ENV_FILE ORIGIN}
+[ "$#" -eq 0 ] || { echo "usage: install-jobs-timer.sh" >&2; exit 2; }
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd)
-[ -r "$ENV_FILE" ] || { echo "cannot read $ENV_FILE" >&2; exit 1; }
-grep -q '^DONATIONS_CRON_SECRET=..*' "$ENV_FILE" || { echo "DONATIONS_CRON_SECRET missing in $ENV_FILE" >&2; exit 1; }
+APP_DIR=/home/exedev/vinteum-site
+ENV_FILE=$APP_DIR/.env.local
+[ "$HERE" = "$APP_DIR/deploy/donations" ] || { echo "run from the deployed checkout" >&2; exit 1; }
+[ ! -L "$ENV_FILE" ] &&
+  [ "$(stat -c '%U:%a' "$ENV_FILE")" = exedev:600 ] ||
+  { echo "expected $ENV_FILE owned by exedev with mode 0600" >&2; exit 1; }
 
-install -m 700 "$HERE/run-jobs.sh" /usr/local/bin/vinteum-donations-jobs.sh
-printf 'DONATIONS_ENV_FILE=%s\nDONATIONS_ORIGIN=%s\n' "$ENV_FILE" "$ORIGIN" > /etc/vinteum-donations-jobs.env
-chmod 600 /etc/vinteum-donations-jobs.env
-install -m 644 "$HERE/vinteum-donations-jobs.service" /etc/systemd/system/
-install -m 644 "$HERE/vinteum-donations-jobs.timer" /etc/systemd/system/
-systemd-analyze verify /etc/systemd/system/vinteum-donations-jobs.service /etc/systemd/system/vinteum-donations-jobs.timer
+systemd-analyze verify "$HERE/vinteum-donations-jobs.service" "$HERE/vinteum-donations-jobs.timer"
+install -m 644 "$HERE/vinteum-donations-jobs.service" "$HERE/vinteum-donations-jobs.timer" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now vinteum-donations-jobs.timer
 systemctl start vinteum-donations-jobs.service
-systemctl --no-pager status vinteum-donations-jobs.service | tail -5
-systemctl list-timers vinteum-donations-jobs.timer --no-pager | sed -n 2p
+systemctl enable --now vinteum-donations-jobs.timer
+systemctl list-timers vinteum-donations-jobs.timer --no-pager

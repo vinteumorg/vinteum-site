@@ -5,10 +5,12 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-EnvironmentFile=/etc/vinteum-donations-jobs.env
-ExecStart=/usr/local/bin/vinteum-donations-jobs.sh
+User=exedev
+WorkingDirectory=/home/exedev/vinteum-site
+Environment=NODE_ENV=production
+ExecStart=/home/exedev/node/bin/node scripts/donations.mjs jobs
+TimeoutStartSec=180
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
-ProtectHome=yes
-MemoryMax=64M
+ProtectHome=read-only

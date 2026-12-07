@@ -1,4 +1,4 @@
-import { check, config } from "./core.mjs";
+import { check, config, stripeKeyMode } from "./core.mjs";
 import {
   stripeClient,
   assertBitcoinNetwork,
@@ -25,7 +25,7 @@ export async function verifiedStripeCurrencies(
   // Sandbox activation flags can remain false while test payments succeed.
   // Only an explicit test key bypasses the live activation gate; the operator's
   // tested currency allowlist and country support checks still apply.
-  const sandbox = (env.STRIPE_SECRET_KEY || "").startsWith("sk_test_");
+  const sandbox = stripeKeyMode(env.STRIPE_SECRET_KEY) === "test";
   check(
     account.country && (sandbox || account.charges_enabled),
     "Stripe account not ready",

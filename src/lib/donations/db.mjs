@@ -1,10 +1,9 @@
 import pg from "pg";
 import { readFile } from "node:fs/promises";
-import { check, tokenHash } from "./core.mjs";
+import { check, donationsDatabaseUrl, tokenHash } from "./core.mjs";
 let connection;
 export function pool() {
-  const connectionString =
-    process.env.DATABASE_URL || process.env.DONATIONS_DATABASE_URL;
+  const connectionString = donationsDatabaseUrl();
   check(connectionString, "Database unavailable", 503);
   if (!connection)
     connection = new pg.Pool({

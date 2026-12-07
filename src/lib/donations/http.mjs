@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { check, config, DonationError } from "./core.mjs";
+import { check, config, DonationError, donationsDatabaseUrl } from "./core.mjs";
 import { rateLimit } from "./db.mjs";
 export function assertOrigin(request, cfg = config()) {
   check(
@@ -153,7 +153,7 @@ export function route(
       if (enabled) check(cfg.enabled, "Donations unavailable", 503);
       if (write) assertOrigin(request, cfg);
       if (enabled || operational) {
-        check(process.env.DATABASE_URL, "Database unavailable", 503);
+        check(donationsDatabaseUrl(), "Database unavailable", 503);
         const ip = rateIdentity(request);
         await rateLimit(`${new URL(request.url).pathname}:${ip}`, limit, 60);
       }

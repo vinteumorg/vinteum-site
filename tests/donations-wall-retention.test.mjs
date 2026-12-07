@@ -27,7 +27,7 @@ test('BRL suggests starting at 50 while USD keeps its own ladder', async () => {
     DONATIONS_ENABLED: 'true',
     DONATIONS_ORIGIN: 'https://example.org',
     DONATIONS_TOKEN_SECRET: 'x'.repeat(40),
-    DATABASE_URL: 'postgres://user:pass@127.0.0.1:5432/db',
+    DONATIONS_DATABASE_URL: 'postgres://user:pass@127.0.0.1:5432/db',
   };
   const cfg = config(env);
   assert.deepEqual(cfg.currencies.BRL.suggested.once.map((n) => n / 100), [50, 100, 250, 500]);

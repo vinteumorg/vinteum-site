@@ -6,6 +6,7 @@ import { refreshDonation } from "./service.mjs";
 export async function submitMajorGift(body) {
   check(body && typeof body === "object", "Invalid body");
   if (body.website) return { ok: true };
+  check(process.env.DONATIONS_MAJOR_GIFTS_TO_EMAIL, "Major gifts unavailable", 503);
   const payload = {
     name: text(
       body.name || `${body.firstName || ""} ${body.lastName || ""}`,
@@ -76,7 +77,7 @@ export async function deliverOutbox(row) {
         ? "Vinteum — contato para grande doação"
         : "Vinteum — major gift enquiry";
     content = `Name: ${p.name}\nEmail: ${p.email}\nOrganization: ${p.organization || ""}\n\n${p.message}`;
-    to = process.env.RESEND_TO_EMAIL;
+    to = process.env.DONATIONS_MAJOR_GIFTS_TO_EMAIL;
     replyTo = p.email;
   } else {
     const localized = copy[p.locale] || copy.en;
@@ -248,15 +249,16 @@ export async function reconcile({ truth, limit = 25, budgetMs = 45000 } = {}) {
 export async function runJobs({
   reconcile: reconcilePhase = reconcile,
   drain = drainOutbox,
+  prune = () => pool().query(
+    "DELETE FROM donation_rate_limits WHERE window_start<now()-interval '2 days'",
+  ),
 } = {}) {
   // Receipts are what a donor notices; reconciliation is repair work. Deliver
   // first so a slow processor cannot delay or starve the outbox inside the
   // scheduler's request deadline.
   const emails = await drain();
   const reconciliation = await reconcilePhase();
-  await pool().query(
-    "DELETE FROM donation_rate_limits WHERE window_start<now()-interval '2 days'",
-  );
+  await prune();
   return { reconciliation, emails };
 }
 export async function subscribeNewsletter({ email: address, name }) {

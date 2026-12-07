@@ -7,8 +7,7 @@ import {
   validatePlan,
   decimalMinor,
 } from "../src/lib/donations/plans.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
-const enabled = !!process.env.DATABASE_URL;
+const enabled = !!process.env.DONATIONS_DATABASE_URL;
 test.before(async () => {
   if (enabled) await migrate();
 });

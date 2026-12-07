@@ -5,7 +5,6 @@ import { config, validateCheckout } from "../src/lib/donations/core.mjs";
 import { createCheckout } from "../src/lib/donations/service.mjs";
 import { pool, migrate } from "../src/lib/donations/db.mjs";
 
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
 const input = () => ({
   provider: "stripe",
   frequency: "once",
@@ -24,7 +23,7 @@ test("optional prototype name fields are validated without requiring extra ident
 });
 test(
   "a donation without optional names persists null, not a fabricated null-null name",
-  { skip: !process.env.DATABASE_URL },
+  { skip: !process.env.DONATIONS_DATABASE_URL },
   async () => {
     await migrate();
     const cfg = { ...config({}), enabled: true, stripeEnabled: true };
@@ -51,5 +50,5 @@ test(
   },
 );
 test.after(async () => {
-  if (process.env.DATABASE_URL) await pool().end();
+  if (process.env.DONATIONS_DATABASE_URL) await pool().end();
 });

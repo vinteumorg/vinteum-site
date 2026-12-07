@@ -29,7 +29,7 @@ pnpm test:donations
 pnpm build
 ```
 
-For actual database coverage, set both `DATABASE_URL` and `DONATIONS_DATABASE_URL` to the isolated test database and configure a stable test-only `DONATIONS_TOKEN_SECRET`. Never point this suite at a preview/customer or production database: fixtures create and remove records. The command does not load a private environment file automatically. For deliberately DB-free tests, set both database variables explicitly to empty strings; omitted variables are not a substitute for that test setup.
+For database coverage, explicitly set `DONATIONS_TEST_DATABASE_URL` to an isolated test database. The test runner overrides the donations database URL and encryption secret with test values. Never point it at a preview/customer or production database: fixtures create and remove records. Without the test URL, the database cases are skipped.
 
 The opt-in HTTP harness also requires its own administrator test origin, session secret, test account and application URL. See `src/lib/donations-admin/README.md`. A suite that skips this case is not the complete integration run reported above.
 

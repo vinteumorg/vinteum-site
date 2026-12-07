@@ -1,19 +1,23 @@
 import Stripe from "stripe";
 import { readFile } from "node:fs/promises";
-import { check, config } from "./core.mjs";
+import { check, config, stripeKeyMode } from "./core.mjs";
 import { transaction } from "./db.mjs";
 import { monthlyPlan, validatePlan, decimalMinor } from "./plans.mjs";
 /** Provider boundary: authenticated GETs, never redirects or webhook payloads, establish payment truth.
  * @typedef {{status:string,recurringStatus?:string|null,customerId?:string,subscriptionId?:string,cancellationScheduled?:boolean}} PaymentTruth
  */
 export const stripeClient = () => {
-  config();
+  check(stripeKeyMode(process.env.STRIPE_SECRET_KEY), "Stripe unavailable", 503);
   return new Stripe(process.env.STRIPE_SECRET_KEY, {
     timeout: 12000,
     maxNetworkRetries: 2,
   });
 };
-export async function stripeCreate(d, stripe = stripeClient()) {
+export async function stripeCreate(d, stripe) {
+  if (!stripe) {
+    check(config().stripeEnabled, "Stripe checkout unavailable", 503);
+    stripe = stripeClient();
+  }
   const price = {
     currency: d.currency.toLowerCase(),
     unit_amount: d.amount,

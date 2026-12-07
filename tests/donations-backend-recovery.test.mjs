@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool, migrate } from "../src/lib/donations/db.mjs";
 import { createCheckout, getDonation } from "../src/lib/donations/service.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
 process.env.DONATIONS_TOKEN_SECRET =
   "test-only-secret-not-for-deployment-123456789";
-const enabled = !!process.env.DATABASE_URL,
+const enabled = !!process.env.DONATIONS_DATABASE_URL,
   cfg = {
     enabled: true,
     stripeEnabled: true,

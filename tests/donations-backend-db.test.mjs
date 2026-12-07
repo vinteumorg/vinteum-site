@@ -6,10 +6,9 @@ import {
   migrate,
   rateLimit,
 } from "../src/lib/donations/db.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
 test(
   "database migration is repeatable and rate limits persist across transactions",
-  { skip: !process.env.DATABASE_URL },
+  { skip: !process.env.DONATIONS_DATABASE_URL },
   async () => {
     await migrate();
     await migrate();
@@ -29,7 +28,7 @@ test(
 );
 test(
   "transaction rolls back writes on failure",
-  { skip: !process.env.DATABASE_URL },
+  { skip: !process.env.DONATIONS_DATABASE_URL },
   async () => {
     const id = crypto.randomUUID();
     await assert.rejects(() =>
@@ -52,5 +51,5 @@ test(
   },
 );
 test.after(async () => {
-  if (process.env.DATABASE_URL) await pool().end();
+  if (process.env.DONATIONS_DATABASE_URL) await pool().end();
 });

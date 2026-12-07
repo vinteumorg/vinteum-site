@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 /** Operator-only CLI. Never run migrations automatically from a public route. */
+import nextEnv from "@next/env";
+import { fileURLToPath } from "node:url";
+import { donationsDatabaseUrl } from "../src/lib/donations/core.mjs";
 import { migrate, pool } from "../src/lib/donations/db.mjs";
 import { runJobs, reconcile, drainOutbox } from "../src/lib/donations/jobs.mjs";
-process.env.DATABASE_URL ||= process.env.DONATIONS_DATABASE_URL;
+const appDir = fileURLToPath(new URL("..", import.meta.url));
+nextEnv.loadEnvConfig(appDir, process.env.NODE_ENV === "development");
 const action = process.argv[2];
 if (!["migrate", "jobs", "reconcile", "outbox"].includes(action)) {
   console.error(
@@ -24,6 +28,6 @@ if (!["migrate", "jobs", "reconcile", "outbox"].includes(action)) {
     console.error("donations_command_failed");
     process.exitCode = 1;
   } finally {
-    if (process.env.DATABASE_URL) await pool().end();
+    if (donationsDatabaseUrl()) await pool().end();
   }
 }
