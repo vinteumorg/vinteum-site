@@ -917,7 +917,8 @@
                    "wall": "Supporters wall",
                    "yes": "Yes, after review",
                    "no": "No",
-                   "total": "Total"
+                   "total": "Total",
+                   "change": "Change"
                  },
                  "card": {
                    "number": "Card number",

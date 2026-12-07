@@ -608,6 +608,18 @@
   color: var(--white);
   text-align: right;
 }
+.donations .summary .summary-change {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, var(--green));
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .donations .summary .total {
   margin-top: 12px;
   padding-top: 12px;

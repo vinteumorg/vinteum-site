@@ -458,6 +458,10 @@ function Field({
   );
 }
 
+const FLOW_KEY = "vinteum-donation-flow";
+const isFlowStep = (value: unknown): value is Screen =>
+  value === "amount" || value === "details" || value === "payment";
+
 export function DonationsExperience() {
   const { locale } = useLanguage();
   const t = useDonationText();
@@ -502,6 +506,10 @@ export function DonationsExperience() {
     setError("");
   };
   const navigate = (next: Screen) => {
+    // The browser Back button should walk the flow one step, not leave the
+    // donation: each forward step gets its own history entry.
+    if (typeof window !== "undefined" && next !== screen && isFlowStep(next))
+      window.history.pushState({ ...window.history.state, donationScreen: next }, "");
     setScreen(next);
     setError("");
     requestAnimationFrame(() => {
@@ -670,6 +678,39 @@ export function DonationsExperience() {
       recognition: value === "monthly" ? draft.recognition : false,
       ...(screen === "amount" ? { amount: null, custom: "" } : {}),
     });
+  // A reload used to drop the donor back to step one with nothing filled in.
+  useEffect(() => {
+    let saved: { draft?: Partial<DonationDraft>; screen?: string } = {};
+    try {
+      saved = JSON.parse(sessionStorage.getItem(FLOW_KEY) || "{}") || {};
+    } catch {
+      saved = {};
+    }
+    if (saved.draft) setDraft((current) => ({ ...current, ...saved.draft }));
+    if (isFlowStep(saved.screen)) setScreen(saved.screen);
+    else if (isFlowStep(window.history.state?.donationScreen))
+      setScreen(window.history.state.donationScreen);
+    else window.history.replaceState({ ...window.history.state, donationScreen: "amount" }, "");
+  }, []);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        FLOW_KEY,
+        JSON.stringify({ draft, screen: isFlowStep(screen) ? screen : "amount" }),
+      );
+    } catch {
+      /* storage can be unavailable in private modes */
+    }
+  }, [draft, screen]);
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      const target = event.state?.donationScreen;
+      setScreen(isFlowStep(target) ? target : "amount");
+      setError("");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const next = () => {
     const problem = validateDraft(
       { ...draft, amount },
@@ -802,6 +843,7 @@ export function DonationsExperience() {
   const reset = () => {
     try {
       sessionStorage.removeItem("vinteum-donation-session");
+      sessionStorage.removeItem(FLOW_KEY);
     } catch {}
     key.current = "";
     setCheckout(null);
@@ -810,6 +852,8 @@ export function DonationsExperience() {
     setCheckoutTotal(null);
     setPaymentFailed(false);
     setDraft(createDraft());
+    if (typeof window !== "undefined")
+      window.history.replaceState({ ...window.history.state, donationScreen: "amount" }, "");
     navigate("amount");
   };
   const summary = (
@@ -820,7 +864,18 @@ export function DonationsExperience() {
       </div>
       <div className="line">
         <span>{t("sum.frequency")}</span>
-        <b>{t(`freq.${draft.frequency}`)}</b>
+        <b>
+          {t(`freq.${draft.frequency}`)}
+          {screen !== "amount" && (
+            <button
+              type="button"
+              className="summary-change"
+              onClick={() => navigate("amount")}
+            >
+              {t("sum.change")}
+            </button>
+          )}
+        </b>
       </div>
       {draft.frequency === "monthly" && (
         <div className="line">
@@ -969,6 +1024,7 @@ export function DonationsExperience() {
   else if (screen === "details")
     body = (
       <>
+        {summary}
         <Field label={t("details.you")}>
           <div className="stack">
             <div className="two">
