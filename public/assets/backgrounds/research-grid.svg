@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="590" viewBox="0 0 1440 590">
+  <defs>
+    <pattern id="grid" width="144" height="144" patternUnits="userSpaceOnUse">
+      <path d="M144 0H0V144" fill="none" stroke="#9bffa3" stroke-opacity=".10"/>
+    </pattern>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="black"/>
+    </linearGradient>
+    <mask id="mask"><path fill="url(#fade)" d="M0 0h1440v590H0z"/></mask>
+  </defs>
+  <g mask="url(#mask)">
+    <path fill="url(#grid)" d="M0 0h1440v590H0z"/>
+    <path fill="#233d25" opacity=".32" d="M144 0h144v144H144zM1008 144h144v144h-144zM432 144h144v144H432zM1152 288h144v144h-144zM720 432h144v144H720z"/>
+    <path fill="#223123" opacity=".21" d="M864 0h144v144H864zM144 288h144v144H144zM576 432h144v144H576z"/>
+  </g>
+</svg>

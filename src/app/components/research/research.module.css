@@ -1,0 +1,75 @@
+.page {
+    --card-fill: var(--background-surface);
+    --content-width: 1120px;
+    --gutter: clamp(24px, 6vw, 80px);
+    color: var(--foreground);
+}
+.page h1, .page h2, .page h3 { line-height: 1.05; text-wrap: balance; }
+.page h2 { font-size: clamp(30px, 3.5vw, 54px); letter-spacing: -.04em; }
+.page h3 { font: 400 17px/1.35 var(--font-space-mono), monospace; }
+.page p { font: 400 14px/1.65 var(--font-poppins), sans-serif; color: var(--foreground-secondary); }
+.page :focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.heading { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px 48px; align-items: end; }
+.card h3 + p { margin-top: 10px; }
+.page p + p { margin-top: 14px; }
+.page [id] { scroll-margin-top: 88px; }
+.hero {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    min-height: clamp(420px, 41vw, 600px);
+    padding: 128px 24px 70px;
+    position: relative;
+    isolation: isolate;
+}
+.gridHero::before {
+    background: radial-gradient(ellipse at 50% 0%, #96721850, transparent 23%),
+        url("/assets/backgrounds/research-grid.svg") center top / 1440px auto no-repeat;
+    mask-image: linear-gradient(#000 65%, transparent);
+}
+.heroInner { width: min(100%, 1080px); }
+.hero h1 {
+    font: 400 clamp(36px, 5vw, 72px)/.99 "SK Concretica", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .025em;
+    text-shadow: 0 4px 30px #000a;
+}
+.hero h1 span { color: var(--primary); }
+.hero p { max-width: 610px; margin: 22px auto 0; font-size: clamp(15px, 1.2vw, 18px); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 26px; }
+.cta { max-width: 100%; }
+.cta > span { max-width: 100%; padding-left: 16px; gap: 9px; }
+.cta > span > span:first-child { white-space: normal; text-align: left; font-size: 14px; }
+.section { width: min(calc(100% - 2 * var(--gutter)), var(--content-width)); margin: 0 auto; padding-block: clamp(38px, 6vw, 87px); }
+.section:last-child { padding-bottom: clamp(50px, 7.5vw, 116px); }
+.eyebrow + h2, .eyebrow + h3 { margin-top: 12px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.card {
+    background: linear-gradient(150deg, var(--card-fill), transparent);
+    border: 1px solid var(--border);
+    padding: clamp(17px, 2.4vw, 32px);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    overflow-wrap: anywhere;
+}
+.card .cta { margin-top: auto; }
+.card:has(.cta) p:last-of-type { margin-bottom: 18px; }
+.page .lead { font-size: 18px; }
+.funding .card h3 { font-family: "SK Concretica", sans-serif; font-size: 29px; text-transform: uppercase; }
+.form { margin-top: 30px; display: grid; gap: 18px; justify-items: start; }
+.form label, .formRow { width: 100%; min-width: 0; }
+.form label > span:first-child { display: block; margin-bottom: 6px; font: 400 12px/1.4 var(--font-space-mono), monospace; text-transform: uppercase; }
+.field { background: #191e1a; color: var(--foreground); width: 100%; min-height: 48px; padding: 12px 15px; border: 1px solid var(--border-subtle); border-radius: 9px; font: 400 14px/1.4 var(--font-poppins), sans-serif; }
+textarea.field { min-height: 110px; resize: vertical; }
+.error { display: block; color: #ffc1b7; margin-top: 4px; font-size: 13px; }
+@media (max-width: 680px) { .cards, .heading, .formRow { grid-template-columns: minmax(0, 1fr); } .hero { padding-top: 100px; } }
+@media (max-width:420px) { .hero h1 { letter-spacing:0; overflow-wrap:anywhere; } }
+
+.intake { max-width: 760px; }
+.consent { display:flex; align-items:flex-start; gap:10px; font:400 14px/1.6 var(--font-poppins),sans-serif; }
+.consent input { margin-top:5px; flex:none; width:18px; height:18px; }
+.trap { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+.notice { color:var(--primary); font:400 12px/1.6 var(--font-space-mono),monospace; margin-top:18px; }
