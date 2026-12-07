@@ -651,7 +651,7 @@
 .donations .panel .note + a.btn,
 .donations .panel .ack-status + .btn,
 .donations .panel .ack-status + a.btn {
-  margin-top: 18px;
+  margin-top: 22px;
 }
 .donations .panel a.btn + .btn,
 .donations .panel .btn + a.btn,
@@ -662,13 +662,8 @@
   margin-top: 20px;
 }
 /* The finished state has little content; stop stretching it to the panel floor. */
-.donations .panel.success {
-  /* The grid stretches both columns; a finished donation has little to say. */
-  align-self: start;
-}
-.donations .panel.success .panel-foot {
-  margin-top: 28px;
-}
+/* The panel keeps the height of the left column, as the other steps do; only the
+   block spacing changes, so the management button is not glued to the note. */
 .donations .btn-ghost:hover {
   border-color: var(--line-mint);
 }

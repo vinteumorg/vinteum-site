@@ -555,8 +555,15 @@ export function DonationsExperience() {
               provider: data.provider,
               direct: data.direct,
             });
-            if (typeof data.email === "string" && data.email)
-              setDraft((current) => ({ ...current, email: data.email }));
+            setDraft((current) => ({
+              ...current,
+              ...(typeof data.email === "string" && data.email
+                ? { email: data.email }
+                : {}),
+              ...(data.frequency === "monthly" || data.frequency === "once"
+                ? { frequency: data.frequency }
+                : {}),
+            }));
             setScreen("checkout");
           });
       }
@@ -749,6 +756,7 @@ export function DonationsExperience() {
             provider,
             direct,
             email: draft.email || null,
+            frequency: draft.frequency,
           }),
         );
       } catch {}
