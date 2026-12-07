@@ -855,7 +855,7 @@
                    "frequency": "Frequency",
                    "label": "Amount",
                    "other": "Other amount",
-                   "error": "Enter an amount greater than zero.",
+                   "error": "This amount is outside the allowed range.",
                    "renewNote": "Card donations renew automatically. Bitcoin sends a new invoice each month."
                  },
                  "freq": {
