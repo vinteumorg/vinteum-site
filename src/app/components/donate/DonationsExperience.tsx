@@ -1024,6 +1024,9 @@ export function DonationsExperience() {
   else if (screen === "details")
     body = (
       <>
+        <button className="back" onClick={() => navigate("amount")}>
+          ← {t("btn.back")}
+        </button>
         {summary}
         <Field label={t("details.you")}>
           <div className="stack">
@@ -1175,12 +1178,6 @@ export function DonationsExperience() {
         </Field>
         <div className="panel-foot">
           <div className="nav-row">
-            <button
-              className="btn btn-ghost"
-              onClick={() => navigate("amount")}
-            >
-              {t("btn.back")}
-            </button>
             <button className="btn btn-primary" onClick={next}>
               {t("btn.continue")}
             </button>
@@ -1191,6 +1188,9 @@ export function DonationsExperience() {
   else if (screen === "payment")
     body = (
       <>
+        <button className="back" onClick={() => navigate("details")}>
+          ← {t("btn.back")}
+        </button>
         <span className="label">{t("pay.title")}</span>
         <div className="methods" role="group" aria-label={t("pay.title")}>
           {rails.map((entry) => (
@@ -1230,13 +1230,6 @@ export function DonationsExperience() {
         <div className="panel-foot">
           {summary}
           <div className="nav-row">
-            <button
-              className="btn btn-ghost"
-              disabled={busy}
-              onClick={() => navigate("details")}
-            >
-              {t("btn.back")}
-            </button>
             <button
               className="btn btn-primary"
               disabled={
