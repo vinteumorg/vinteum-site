@@ -555,6 +555,8 @@ export function DonationsExperience() {
               provider: data.provider,
               direct: data.direct,
             });
+            if (typeof data.email === "string" && data.email)
+              setDraft((current) => ({ ...current, email: data.email }));
             setScreen("checkout");
           });
       }
@@ -746,6 +748,7 @@ export function DonationsExperience() {
             manageToken: data.manageToken,
             provider,
             direct,
+            email: draft.email || null,
           }),
         );
       } catch {}
@@ -1408,7 +1411,11 @@ export function DonationsExperience() {
             </button>
           </div>
           <aside
-            className="panel reveal"
+            className={
+              checkout && paymentState(status) === "success"
+                ? "panel reveal success"
+                : "panel reveal"
+            }
             ref={panel}
             aria-label={t("panel.title")}
             style={{ scrollMarginTop: 90 }}

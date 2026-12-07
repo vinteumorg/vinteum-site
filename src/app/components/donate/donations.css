@@ -661,6 +661,14 @@
 .donations .panel .success-icon + h3 {
   margin-top: 20px;
 }
+/* The finished state has little content; stop stretching it to the panel floor. */
+.donations .panel.success {
+  /* The grid stretches both columns; a finished donation has little to say. */
+  align-self: start;
+}
+.donations .panel.success .panel-foot {
+  margin-top: 28px;
+}
 .donations .btn-ghost:hover {
   border-color: var(--line-mint);
 }
