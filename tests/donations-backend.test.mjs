@@ -151,3 +151,38 @@ test("Pix is accepted only for a one-off gift in BRL and stays inside Stripe", (
     /Invalid payment method/,
   );
 });
+
+test("the Stripe session asks for the rail with the parameter this API version keeps", async () => {
+  const { stripeCreate } = await import("../src/lib/donations/providers.mjs");
+  const seen = [];
+  const stripe = {
+    checkout: {
+      sessions: {
+        create: async (payload) => {
+          seen.push(payload);
+          return { id: "cs_test_fixture", client_secret: "cs_secret_fixture" };
+        },
+      },
+    },
+  };
+  await stripeCreate(
+    {
+      id: "0f0f0f0f-0000-4000-8000-000000000000",
+      provider: "stripe",
+      frequency: "once",
+      currency: "BRL",
+      amount: 5000,
+      email: "donor@example.org",
+      locale: "en",
+      method: "pix",
+    },
+    stripe,
+  );
+  assert.equal(seen.length, 1);
+  assert.deepEqual(seen[0].allowed_payment_method_types, ["pix"]);
+  assert.equal(
+    seen[0].payment_method_types,
+    undefined,
+    "this API version rejects the removed parameter",
+  );
+});
