@@ -52,6 +52,7 @@ type Checkout = {
   token: string;
   manageToken?: string;
   provider: Provider;
+  method?: "card" | "pix";
   clientSecret?: string;
   checkoutUrl?: string;
   direct?: boolean;
@@ -465,6 +466,7 @@ export function DonationsExperience() {
   const [draft, setDraft] = useState(createDraft);
   const [screen, setScreen] = useState<Screen>("amount");
   const [rail, setRail] = useState<"card" | "pix" | "btcpay">("card");
+  const [refreshes, setRefreshes] = useState(0);
   const [config, setConfig] = useState<Config | null>(null);
   const [configError, setConfigError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1291,14 +1293,33 @@ export function DonationsExperience() {
     body = (
       <>
         <h3 tabIndex={-1}>
-          {t(checkout.provider === "stripe" ? "card.title" : "btc.title")}
+          {t(
+            checkout.provider === "btcpay"
+              ? "btc.title"
+              : checkout.method === "pix"
+                ? "pix.title"
+                : "card.title",
+          )}
         </h3>
         <p className="sub">
-          {t(checkout.provider === "stripe" ? "card.sub" : "btc.sub")}
+          {t(
+            checkout.provider === "btcpay"
+              ? "btc.sub"
+              : checkout.method === "pix"
+                ? "pix.subHeading"
+                : "card.sub",
+          )}
         </p>
         <div className="provider-checkout">
           {!checkout.clientSecret && !checkout.checkoutUrl && (
-            <p className="note">{t("ui.checking")}</p>
+            <>
+              <p className="note">{t("ui.checking")}</p>
+              {refreshes > 0 && (
+                <button className="btn btn-ghost btn-block" onClick={reset}>
+                  {t("done.again")}
+                </button>
+              )}
+            </>
           )}
           {paymentState(status) === "failed" ? (
             <p className="note">
@@ -1365,7 +1386,13 @@ export function DonationsExperience() {
         </p>
         <div className="panel-foot">
           <div className="nav-row">
-            <button className="btn btn-ghost" onClick={() => void refresh()}>
+            <button
+              className="btn btn-ghost"
+              onClick={() => {
+                setRefreshes((count) => count + 1);
+                void refresh();
+              }}
+            >
               {t("ui.refresh")}
             </button>
             {paymentState(status) === "failed" && (

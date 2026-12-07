@@ -147,6 +147,7 @@ export async function createCheckout(body, providers = {}, cfg = config()) {
         manageToken,
         provider: input.provider,
         status: "pending",
+        method: input.method || null,
         clientSecret: created.clientSecret,
         checkoutUrl: created.checkoutUrl,
       }),
@@ -164,7 +165,18 @@ export async function createCheckout(body, providers = {}, cfg = config()) {
     );
     check(finalized.rowCount === 1, "Checkout association conflict", 503);
     return output;
-  } catch {
+  } catch (error) {
+    // A silent catch here left support guessing: record why the processor refused,
+    // without the payload (it carries donor data) or the key.
+    console.error("donation checkout failed", {
+      id,
+      provider: input.provider,
+      method: input.method,
+      type: error?.type,
+      code: error?.code,
+      statusCode: error?.statusCode,
+      message: typeof error?.message === "string" ? error.message.slice(0, 300) : undefined,
+    });
     await pool().query(
       "UPDATE donations SET creation_state='uncertain',updated_at=now() WHERE id=$1 AND provider_id IS NULL",
       [id],

@@ -77,8 +77,12 @@ export function statusGETWith({
     // Only the status capability holder may recover an unfinished embedded
     // Stripe checkout. Never return the other credentials in the sealed object.
     if (d.provider === "stripe" && current.status === "pending" && d.checkout_ciphertext) {
-      const secret = decrypt(d.checkout_ciphertext)?.clientSecret;
-      if (typeof secret === "string" && secret) output.clientSecret = secret;
+      const sealed = decrypt(d.checkout_ciphertext) || {};
+      // The rail decides what the payment step says: Pix and card share the
+      // provider but not the words. The secret is only for an open checkout.
+      if (sealed.method) output.method = sealed.method;
+      if (typeof sealed.clientSecret === "string" && sealed.clientSecret)
+        output.clientSecret = sealed.clientSecret;
     }
     return response(output);
   };
