@@ -521,3 +521,52 @@ test(
     );
   },
 );
+
+test(
+  "a picture can be uploaded before consent, which is what opting in needs",
+  { skip: !enabled },
+  async () => {
+    const { saveAvatar } = await import("../src/lib/donations/images.mjs");
+    const { default: sharp } = await import("sharp");
+    const png = await sharp({
+      create: { width: 48, height: 48, channels: 3, background: "#123456" },
+    })
+      .png()
+      .toBuffer();
+    const waiting = await createCheckout(
+      { ...make(), publicConsent: false, publicProfile: undefined },
+      provider,
+      cfg,
+    );
+    await refreshDonation(waiting.id, provider.truth);
+    const uploaded = await saveAvatar(waiting.id, waiting.manageToken, png, "image/png");
+    assert.match(uploaded.avatarId, /^[a-f0-9-]{36}$/i);
+    // Opting in then uses that picture and nothing is public until approval.
+    await manageDonation({
+      id: waiting.id,
+      token: waiting.manageToken,
+      action: "opt-in-public",
+      profile: { name: "Com foto", url: "", avatarId: uploaded.avatarId },
+    });
+    assert.equal(
+      (
+        await pool().query(
+          "select avatar_id,state from donation_profiles where donation_id=$1",
+          [waiting.id],
+        )
+      ).rows[0].avatar_id,
+      uploaded.avatarId,
+    );
+    // A one-off gift still cannot upload anything.
+    const once = await createCheckout(
+      { ...make(), frequency: "once", publicConsent: false, publicProfile: undefined },
+      provider,
+      cfg,
+    );
+    await refreshDonation(once.id, provider.truth);
+    await assert.rejects(
+      () => saveAvatar(once.id, once.manageToken, png, "image/png"),
+      /Recognition not authorized/,
+    );
+  },
+);

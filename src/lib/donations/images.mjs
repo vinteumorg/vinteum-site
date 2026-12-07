@@ -66,11 +66,10 @@ export async function saveAvatar(id, token, bytes, mime) {
     const d = (
       await db.query("SELECT * FROM donations WHERE id=$1 FOR UPDATE", [id])
     ).rows[0];
-    check(
-      d.public_consent && d.frequency === "monthly",
-      "Recognition not authorized",
-      403,
-    );
+    // A donor opting in from the management page has no consent yet when the
+    // picture is uploaded — requiring it here made that flow impossible.
+    // Nothing is public until consent, approval and payment all hold.
+    check(d.frequency === "monthly", "Recognition not authorized", 403);
     check(
       (
         await db.query("SELECT id FROM donation_avatars WHERE donation_id=$1", [
