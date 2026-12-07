@@ -855,7 +855,7 @@
                    "frequency": "Frequência",
                    "label": "Valor",
                    "other": "Outro valor",
-                   "error": "Informe um valor maior que zero.",
+                   "error": "Este valor está fora do intervalo permitido.",
                    "renewNote": "Doações no cartão renovam automaticamente. Em Bitcoin você recebe uma fatura nova a cada mês."
                  },
                  "freq": {
