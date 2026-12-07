@@ -313,3 +313,211 @@ test("newsletter appends the existing Ghost list and never reactivates globally 
 test.after(async () => {
   if (enabled) await pool().end();
 });
+
+test(
+  "a donor who skipped the box can opt in later from the management page",
+  { skip: !enabled },
+  async () => {
+    const created = await createCheckout(
+      { ...make(), publicConsent: false, publicProfile: undefined },
+      provider,
+      cfg,
+    );
+    await refreshDonation(created.id, provider.truth);
+    assert.equal(
+      (
+        await pool().query("select count(*)::int as n from donation_profiles where donation_id=$1", [
+          created.id,
+        ])
+      ).rows[0].n,
+      0,
+    );
+    const result = await manageDonation({
+      id: created.id,
+      token: created.manageToken,
+      action: "opt-in-public",
+      profile: { name: "Late Pseudonym", url: "https://example.org/late" },
+    });
+    assert.equal(result.status, "pending");
+    assert.equal(
+      (await pool().query("select public_consent from donations where id=$1", [created.id]))
+        .rows[0].public_consent,
+      true,
+    );
+    const profile = (
+      await pool().query(
+        "select name,state,activity from donation_profiles where donation_id=$1",
+        [created.id],
+      )
+    ).rows[0];
+    assert.equal(profile.name, "Late Pseudonym");
+    // The monthly gift is paid in this fixture, so the profile waits for review.
+    assert.equal(profile.state, "pending");
+    assert.equal(profile.activity, "active");
+    assert.equal(
+      (
+        await pool().query(
+          "select count(*)::int as n from donation_audit a join donation_profiles p on p.id=a.profile_id where p.donation_id=$1 and a.action='grant-consent'",
+          [created.id],
+        )
+      ).rows[0].n,
+      1,
+    );
+    await assert.rejects(
+      () =>
+        manageDonation({
+          id: created.id,
+          token: created.manageToken,
+          action: "opt-in-public",
+          profile: { name: "Again" },
+        }),
+      /Already listed/,
+    );
+  },
+);
+
+test(
+  "opting in needs consent to be missing and a monthly gift",
+  { skip: !enabled },
+  async () => {
+    const once = await createCheckout(
+      { ...make(), frequency: "once", publicConsent: false, publicProfile: undefined },
+      provider,
+      cfg,
+    );
+    await refreshDonation(once.id, provider.truth);
+    await assert.rejects(
+      () =>
+        manageDonation({
+          id: once.id,
+          token: once.manageToken,
+          action: "opt-in-public",
+          profile: { name: "One off" },
+        }),
+      /Only a monthly gift can be listed/,
+    );
+    const listed = await createCheckout(make(), provider, cfg);
+    await refreshDonation(listed.id, provider.truth);
+    await assert.rejects(
+      () =>
+        manageDonation({
+          id: listed.id,
+          token: listed.manageToken,
+          action: "opt-in-public",
+          profile: { name: "Duplicate" },
+        }),
+      /Already listed/,
+    );
+  },
+);
+
+test(
+  "editing a profile keeps the stored picture unless the request says otherwise",
+  { skip: !enabled },
+  async () => {
+    const created = await createCheckout(make(), provider, cfg);
+    await refreshDonation(created.id, provider.truth);
+    const avatarId = randomUUID();
+    await pool().query(
+      "insert into donation_avatars(id,donation_id,data) values($1,$2,$3)",
+      [avatarId, created.id, Buffer.from("stored raster")],
+    );
+    // Attach it, the way the manage page does after an upload.
+    await manageDonation({
+      id: created.id,
+      token: created.manageToken,
+      action: "update-public",
+      profile: { name: "With picture", url: "", avatarId },
+    });
+    assert.equal(
+      (
+        await pool().query(
+          "select avatar_id from donation_profiles where donation_id=$1",
+          [created.id],
+        )
+      ).rows[0].avatar_id,
+      avatarId,
+    );
+    // A later name-only edit must not clear it.
+    await manageDonation({
+      id: created.id,
+      token: created.manageToken,
+      action: "update-public",
+      profile: { name: "Renamed only", url: "" },
+    });
+    const kept = (
+      await pool().query(
+        "select name,avatar_id from donation_profiles where donation_id=$1",
+        [created.id],
+      )
+    ).rows[0];
+    assert.equal(kept.name, "Renamed only");
+    assert.equal(kept.avatar_id, avatarId);
+    // An explicit null still removes it.
+    await manageDonation({
+      id: created.id,
+      token: created.manageToken,
+      action: "update-public",
+      profile: { name: "Renamed only", url: "", avatarId: null },
+    });
+    assert.equal(
+      (
+        await pool().query(
+          "select avatar_id from donation_profiles where donation_id=$1",
+          [created.id],
+        )
+      ).rows[0].avatar_id,
+      null,
+    );
+  },
+);
+
+test(
+  "an uploaded picture reaches the wall and a text-only edit keeps it",
+  { skip: !enabled },
+  async () => {
+    const { saveAvatar, publicAvatar } = await import("../src/lib/donations/images.mjs");
+    const { default: sharp } = await import("sharp");
+    const created = await createCheckout(make(), provider, cfg);
+    await refreshDonation(created.id, provider.truth);
+    const png = await sharp({
+      create: { width: 64, height: 64, channels: 3, background: "#0b0b0b" },
+    })
+      .png()
+      .toBuffer();
+    const { avatarId } = await saveAvatar(
+      created.id,
+      created.manageToken,
+      png,
+      "image/png",
+    );
+    await manageDonation({
+      id: created.id,
+      token: created.manageToken,
+      action: "update-public",
+      profile: { name: "Com foto", url: "", avatarId },
+    });
+    // Approve, as the panel does, then the public image must resolve.
+    await pool().query(
+      "update donation_profiles set state='approved' where donation_id=$1",
+      [created.id],
+    );
+    const image = await publicAvatar(avatarId);
+    assert.ok(Buffer.isBuffer(image) && image.length > 0);
+    await manageDonation({
+      id: created.id,
+      token: created.manageToken,
+      action: "update-public",
+      profile: { name: "Com foto, nome novo", url: "" },
+    });
+    assert.equal(
+      (
+        await pool().query(
+          "select avatar_id from donation_profiles where donation_id=$1",
+          [created.id],
+        )
+      ).rows[0].avatar_id,
+      avatarId,
+    );
+  },
+);

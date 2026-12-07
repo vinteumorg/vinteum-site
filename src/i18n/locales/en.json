@@ -822,7 +822,14 @@
                    "cancel": "Cancel monthly support",
                    "cancelRequested": "Cancellation requested. Check the provider portal or confirmation email for the effective date.",
                    "removeRequested": "Public recognition consent withdrawn. Your profile is no longer public.",
-                   "updateRequested": "Profile changes submitted for review."
+                   "updateRequested": "Profile changes submitted for review.",
+                   "optInNote": "The supporter wall lists people who chose to appear. Every profile goes through review before it is published.",
+                   "optInConsent": "I want to appear as a supporter of Vinteum",
+                   "optIn": "Submit for review",
+                   "optInRequested": "Thanks. Your profile is in review and goes up once approved.",
+                   "consentRequired": "Tick the box to confirm you want to appear.",
+                   "alreadyListed": "This donation is already listed on the wall.",
+                   "wallMonthlyOnly": "The supporter wall lists monthly supporters only."
                  },
                  "hero": {
                    "title": "Fund the people <em>building Bitcoin</em>",
