@@ -1,0 +1,16 @@
+[Unit]
+Description=Vinteum donations jobs tick (reconciliation and outbox)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=exedev
+WorkingDirectory=/home/exedev/vinteum-site
+Environment=NODE_ENV=production
+ExecStart=/home/exedev/node/bin/node scripts/donations.mjs jobs
+TimeoutStartSec=180
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
