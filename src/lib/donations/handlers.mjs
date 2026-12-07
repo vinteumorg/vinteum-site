@@ -18,7 +18,7 @@ import {
   listSupporters,
 } from "./service.mjs";
 import { saveAvatar, decodeAvatar, publicAvatar } from "./images.mjs";
-import { submitMajorGift, runJobs, kickOutbox } from "./jobs.mjs";
+import { submitMajorGift, runJobs } from "./jobs.mjs";
 import { stripeWebhook, bitcoinWebhook } from "./webhooks.mjs";
 import { rateLimit } from "./db.mjs";
 import { paymentGETWith } from "./payment.mjs";
@@ -62,7 +62,6 @@ export function statusGETWith({
         Date.now() - new Date(d.last_checked_at).getTime() > 4000)
     )
       current = await refresh(d.id);
-    if (current.status === "paid" && d.status !== "paid") void kickOutbox();
     const output = {
       id: d.id,
       status: current.status,

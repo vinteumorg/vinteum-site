@@ -91,18 +91,6 @@ function money(payload) {
   });
   return formatted;
 }
-/** Best-effort delivery right after a settlement so a receipt does not wait for
- * the next timer tick. Failures are swallowed on purpose: the outbox row stays
- * queued and the timer retries it.
- */
-export async function kickOutbox() {
-  try {
-    await drainOutbox({ limit: 10 });
-  } catch {
-    /* the scheduled tick owns retries */
-  }
-}
-
 export async function deliverOutbox(row) {
   if (row.kind === "newsletter") return subscribeNewsletter(row.payload);
   const p = row.payload;
