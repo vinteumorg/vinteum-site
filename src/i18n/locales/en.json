@@ -941,7 +941,7 @@
     "done": {
       "title": "Thank you for supporting Bitcoin development",
       "sub": "Your contribution makes independent, open-source Bitcoin research possible.",
-      "receipt": "A receipt was sent to {email}.",
+      "receipt": "A receipt was sent to your e-mail.",
       "ackTitle": "Supporters wall: pending review",
       "ackText": "Your profile will appear publicly only after the team approves it.",
       "wall": "See the wall",

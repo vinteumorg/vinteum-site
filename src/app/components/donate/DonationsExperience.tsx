@@ -557,9 +557,6 @@ export function DonationsExperience() {
             });
             setDraft((current) => ({
               ...current,
-              ...(typeof data.email === "string" && data.email
-                ? { email: data.email }
-                : {}),
               ...(data.frequency === "monthly" || data.frequency === "once"
                 ? { frequency: data.frequency }
                 : {}),
@@ -755,7 +752,6 @@ export function DonationsExperience() {
             manageToken: data.manageToken,
             provider,
             direct,
-            email: draft.email || null,
             frequency: draft.frequency,
           }),
         );
@@ -1248,11 +1244,9 @@ export function DonationsExperience() {
         </div>
         <h3 tabIndex={-1}>{t("done.title")}</h3>
         <p className="sub">{t("done.sub")}</p>
-        {checkout.direct ? null : draft.email ? (
-          <p className="note">{t("done.receipt", { email: draft.email })}</p>
-        ) : (
-          <p className="note">{t("ui.confirmedNote")}</p>
-        )}
+        {/* Every non-direct donation collects an address, so the receipt line does
+            not depend on state that a reload would drop. */}
+        {!checkout.direct && <p className="note">{t("done.receipt")}</p>}
         {draft.frequency === "monthly" && draft.recognition && (
           <div className="ack-status">
             <b>{t("done.ackTitle")}</b>

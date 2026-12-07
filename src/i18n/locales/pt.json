@@ -941,7 +941,7 @@
     "done": {
       "title": "Obrigado por apoiar o desenvolvimento do Bitcoin",
       "sub": "Sua contribuição torna possível a pesquisa independente e open-source em Bitcoin.",
-      "receipt": "Enviamos um recibo para {email}.",
+      "receipt": "Enviamos um recibo para o seu e-mail.",
       "ackTitle": "Mural de apoiadores: em revisão",
       "ackText": "Seu perfil só aparece publicamente depois que o time aprovar.",
       "wall": "Ver o mural",
