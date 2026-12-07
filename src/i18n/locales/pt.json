@@ -917,7 +917,8 @@
                    "wall": "Mural de apoiadores",
                    "yes": "Sim, após revisão",
                    "no": "Não",
-                   "total": "Total"
+                   "total": "Total",
+                   "change": "Trocar"
                  },
                  "card": {
                    "number": "Número do cartão",
