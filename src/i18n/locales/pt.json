@@ -829,7 +829,7 @@
       "lede": "Sua doação apoia desenvolvedores e pesquisadores independentes que trabalham na segurança, na resiliência e no desenvolvimento de longo prazo do Bitcoin.",
       "t1": "Financia trabalho open-source no Bitcoin Core, na Lightning e em infraestrutura crítica",
       "t2": "Impulsiona pesquisa de longo prazo em segurança, privacidade e criptografia pós-quântica",
-      "t3": "Forma a próxima geração de contribuidores no Brasil e na América Latina",
+      "t3": "Forma a próxima geração de contribuidores no Brasil",
       "private": {
         "title": "Prefere doar com privacidade?",
         "sub": "Envie Bitcoin direto. Sem formulário, sem e-mail."
@@ -898,7 +898,9 @@
       "monthlyBtc": "Doações mensais em Bitcoin são pagas manualmente: você recebe um lembrete e uma nova cobrança todo mês.",
       "cta": "Doar {amount}",
       "ctaMonthly": "Doar {amount}/mês",
-      "disclaimer": "Seus dados nunca são publicados sem sua permissão. Os provedores de pagamento processam apenas o necessário para concluir a doação."
+      "disclaimer": "Seus dados nunca são publicados sem sua permissão. Os provedores de pagamento processam apenas o necessário para concluir a doação.",
+      "cardPix": "Cartão ou Pix",
+      "cardPixSub": "Cartão, Pix e carteiras compatíveis, quando disponíveis"
     },
     "sum": {
       "donation": "Doação",
@@ -939,7 +941,7 @@
     "done": {
       "title": "Obrigado por apoiar o desenvolvimento do Bitcoin",
       "sub": "Sua contribuição torna possível a pesquisa independente e open-source em Bitcoin.",
-      "receipt": "Enviamos um recibo para {email}.",
+      "receipt": "Enviamos um recibo para o seu e-mail.",
       "ackTitle": "Mural de apoiadores: em revisão",
       "ackText": "Seu perfil só aparece publicamente depois que o time aprovar.",
       "wall": "Ver o mural",
@@ -1039,7 +1041,8 @@
       "monthlyUnavailable": "Os lembretes mensais Bitcoin não estão configurados. Escolha uma doação única ou cartão.",
       "newInvoice": "Gerar nova invoice",
       "pendingReceipt": "Pagamento confirmado. O provedor enviará as informações de recibo e assinatura.",
-      "failedSafe": "O pagamento não foi confirmado. Confira o status no provedor antes de tentar novamente."
+      "failedSafe": "O pagamento não foi confirmado. Confira o status no provedor antes de tentar novamente.",
+      "confirmedNote": "Pagamento confirmado. Obrigado."
     },
     "validation": {
       "organization": "Informe o nome da organização.",

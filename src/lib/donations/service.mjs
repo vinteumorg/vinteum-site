@@ -231,6 +231,11 @@ export async function applyTruth(db, d, truth) {
       await enqueue(db, "confirmation", `paid:${d.id}`, d.id, {
         email: d.donor_email,
         locale: d.locale,
+        // The message names the amount and how the gift renews.
+        amount: d.amount,
+        currency: d.currency,
+        frequency: d.frequency,
+        provider: d.provider,
       });
     if (d.public_consent && d.frequency === "monthly") {
       await db.query(

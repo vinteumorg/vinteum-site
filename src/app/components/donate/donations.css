@@ -138,7 +138,7 @@
 .donations .donate-hero {
   position: relative;
   overflow: hidden;
-  padding: 150px 0 120px;
+  padding: 150px 0 72px;
 }
 .donations .donate-grid {
   display: grid;
@@ -250,7 +250,7 @@
 }
 .donations .panel-foot {
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 22px;
 }
 .donations .panel-head {
   display: flex;
@@ -645,6 +645,25 @@
   border: 1px solid var(--line-2);
   color: var(--text);
 }
+/* Stacked blocks in the panel need breathing room; the success state adds a
+   note, a management button and the footer button in sequence. */
+.donations .panel .note + .btn,
+.donations .panel .note + a.btn,
+.donations .panel .ack-status + .btn,
+.donations .panel .ack-status + a.btn {
+  margin-top: 22px;
+}
+.donations .panel a.btn + .btn,
+.donations .panel .btn + a.btn,
+.donations .panel a.btn + a.btn {
+  margin-top: 12px;
+}
+.donations .panel .success-icon + h3 {
+  margin-top: 20px;
+}
+/* The finished state has little content; stop stretching it to the panel floor. */
+/* The panel keeps the height of the left column, as the other steps do; only the
+   block spacing changes, so the management button is not glued to the note. */
 .donations .btn-ghost:hover {
   border-color: var(--line-mint);
 }
@@ -983,7 +1002,8 @@
   justify-content: space-between;
   align-items: center;
   gap: 40px;
-  padding: 48px 0;
+  /* The supporters band is a pointer, not a section of its own. */
+  padding: 26px 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
