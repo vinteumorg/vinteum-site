@@ -1117,5 +1117,55 @@
                    "title": "Pix",
                    "subHeading": "Scan the code with your bank app, or copy the Pix code. The payment is confirmed in seconds."
                  }
-               }
+               },
+  "research": {
+    "funding": {
+      "titleStart": "Supporting Bitcoin",
+      "titleAccent": "contributors.",
+      "title": "Supporting Bitcoin contributors.",
+      "desc": "We fund open-source contributors and academic researchers through different forms of support, shaped by their goals and our technical priorities.",
+      "paths": "Funding paths",
+      "pathsDesc": "Fellowships, Grants, and Research Scholarships serve related but distinct purposes.",
+      "fellowship": {
+        "title": "Fellowships",
+        "desc": "Time and support for emerging contributors to explore Bitcoin open-source development, build technical judgment, find collaborators, and develop a track record.",
+        "more": "We help fellows position themselves for longer-term opportunities across the ecosystem, including external grants.",
+        "cta": "Apply for a fellowship"
+      },
+      "grants": {
+        "title": "Grants",
+        "desc": "Longer-term funding for open-source contributors working together on a shared Bitcoin research and development agenda.",
+        "more": "Grantees set priorities together, review each other’s work, and collaborate across projects."
+      },
+      "scholarships": {
+        "title": "Research scholarships",
+        "desc": "Support for undergraduate, master’s, and PhD research at Brazilian universities in areas connected to Vinteum’s R&D agenda.",
+        "more": "Register your interest to hear about future research scholarship opportunities."
+      },
+      "form": {
+        "comingSoon": "Coming soon",
+        "interest": "Register interest",
+        "fellowshipTitle": "Apply for a fellowship",
+        "scholarshipTitle": "Research scholarship interest",
+        "name": "Name",
+        "email": "Email",
+        "university": "University",
+        "linkedin": "LinkedIn (optional)",
+        "github": "GitHub (optional)",
+        "otherLinks": "Other links (optional, one per line)",
+        "background": "Background",
+        "technicalExperience": "Technical experience",
+        "motivation": "Why are you interested in open-source Bitcoin development?",
+        "consent": "I would like Vinteum to contact me about research scholarship opportunities.",
+        "purpose": "Vinteum will use these details to review your application and contact you about the fellowship. This does not subscribe you to a newsletter.",
+        "success": "Your submission was accepted. Thank you for your interest.",
+        "sending": "Sending…",
+        "submit": "Send application",
+        "error": "We could not send your submission. Your answers are still here; please check them and try again.",
+        "rateLimited": "Too many attempts. Please wait 15 minutes before trying again.",
+        "required": "All fields are required unless marked optional.",
+        "linksHint": "Use HTTPS links or a domain such as github.com/you."
+      }
+    }
+  }
 }

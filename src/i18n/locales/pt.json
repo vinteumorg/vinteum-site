@@ -1117,5 +1117,55 @@
                    "title": "Pix",
                    "subHeading": "Escaneie o código com o app do seu banco, ou copie o código Pix. O pagamento é confirmado em segundos."
                  }
-               }
+               },
+  "research": {
+    "funding": {
+      "titleStart": "Apoio a quem contribui com o",
+      "titleAccent": "Bitcoin.",
+      "title": "Apoio a quem contribui com o Bitcoin.",
+      "desc": "Financiamos contribuidores de código aberto e pesquisadores acadêmicos com modalidades de apoio que consideram seus objetivos e nossas prioridades técnicas.",
+      "paths": "Modalidades de apoio",
+      "pathsDesc": "Fellowships, grants e bolsas de pesquisa têm objetivos complementares.",
+      "fellowship": {
+        "title": "Fellowships",
+        "desc": "Tempo e apoio para novos contribuidores explorarem o desenvolvimento aberto do Bitcoin, aprimorarem seu julgamento técnico, encontrarem colaboradores e construírem um histórico de contribuições.",
+        "more": "Ajudamos os fellows a se prepararem para oportunidades de longo prazo em todo o ecossistema, inclusive grants de outras organizações.",
+        "cta": "Candidate-se ao fellowship"
+      },
+      "grants": {
+        "title": "Grants",
+        "desc": "Financiamento de longo prazo para contribuidores de código aberto que trabalham em uma agenda comum de pesquisa e desenvolvimento para o Bitcoin.",
+        "more": "Os beneficiários definem prioridades em conjunto, revisam o trabalho uns dos outros e colaboram em diferentes projetos."
+      },
+      "scholarships": {
+        "title": "Bolsas de pesquisa",
+        "desc": "Apoio à pesquisa de graduação, mestrado e doutorado em universidades brasileiras, em áreas ligadas à agenda de P&D da Vinteum.",
+        "more": "Registre seu interesse para saber sobre futuras oportunidades de bolsas de pesquisa."
+      },
+      "form": {
+        "comingSoon": "Em breve",
+        "interest": "Registrar interesse",
+        "fellowshipTitle": "Candidate-se ao fellowship",
+        "scholarshipTitle": "Interesse em bolsas de pesquisa",
+        "name": "Nome",
+        "email": "E-mail",
+        "university": "Universidade",
+        "linkedin": "LinkedIn (opcional)",
+        "github": "GitHub (opcional)",
+        "otherLinks": "Outros links (opcionais, um por linha)",
+        "background": "Formação e trajetória",
+        "technicalExperience": "Experiência técnica",
+        "motivation": "Por que você tem interesse no desenvolvimento de código aberto do Bitcoin?",
+        "consent": "Quero que a Vinteum entre em contato sobre oportunidades de bolsas de pesquisa.",
+        "purpose": "A Vinteum usará estes dados para avaliar sua candidatura e entrar em contato sobre o fellowship. Isso não inscreve você em uma newsletter.",
+        "success": "Seu envio foi aceito. Obrigado pelo interesse.",
+        "sending": "Enviando…",
+        "submit": "Enviar candidatura",
+        "error": "Não foi possível enviar. Suas respostas continuam aqui; confira os dados e tente novamente.",
+        "rateLimited": "Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.",
+        "required": "Todos os campos são obrigatórios, exceto os marcados como opcionais.",
+        "linksHint": "Use links HTTPS ou um domínio como github.com/voce."
+      }
+    }
+  }
 }
