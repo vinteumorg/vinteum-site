@@ -53,7 +53,10 @@ export function statusGETWith({
 } = {}) {
   return async (request) => {
     const { id, token } = statusCredentials(request);
-    const d = await lookup(id, token);
+    // The management page holds the management token, not the status token, and
+    // it needs the same read (frequency, consent) to decide what to show.
+    const manage = new URL(request.url).searchParams.get("manage") === "1";
+    const d = await lookup(id, token, manage);
     await limit(`status:${d.id}`, 20, 60);
     let current = d;
     if (
@@ -73,6 +76,7 @@ export function statusGETWith({
       cancellationScheduled: current.cancellation_scheduled,
       checkoutUrl: d.checkout_url,
       creationState: d.creation_state,
+      publicConsent: d.public_consent,
     };
     // Only the status capability holder may recover an unfinished embedded
     // Stripe checkout. Never return the other credentials in the sealed object.

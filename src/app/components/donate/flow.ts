@@ -98,7 +98,8 @@ export function managementPayload(
   action: string,
   profile?: { name: string; url: string; avatarId?: string | null },
 ) {
-  if (action !== "update-public") return { ...credentials, action };
+  if (action !== "update-public" && action !== "opt-in-public")
+    return { ...credentials, action };
   if (
     !profile?.name.trim() ||
     (profile.url.trim() && !safeLink(profile.url.trim()))

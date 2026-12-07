@@ -822,7 +822,14 @@
                    "cancel": "Cancelar apoio mensal",
                    "cancelRequested": "Cancelamento solicitado. Confira a data efetiva no portal do provedor ou no e-mail de confirmação.",
                    "removeRequested": "Consentimento de reconhecimento público retirado. Seu perfil não está mais público.",
-                   "updateRequested": "Alterações do perfil enviadas para revisão."
+                   "updateRequested": "Alterações do perfil enviadas para revisão.",
+                   "optInNote": "A parede de apoiadores mostra quem escolheu aparecer. Todo perfil passa por revisão antes de ser publicado.",
+                   "optInConsent": "Quero aparecer como apoiador da Vinteum",
+                   "optIn": "Enviar para revisão",
+                   "optInRequested": "Obrigado. Seu perfil está em revisão e entra no ar depois da aprovação.",
+                   "consentRequired": "Marque a caixa para confirmar que você quer aparecer.",
+                   "alreadyListed": "Esta doação já está listada na parede.",
+                   "wallMonthlyOnly": "A parede de apoiadores lista apenas apoiadores mensais."
                  },
                  "hero": {
                    "title": "Apoie quem <em>constrói o Bitcoin</em>",

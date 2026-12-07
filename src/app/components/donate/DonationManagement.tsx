@@ -28,6 +28,12 @@ export function DonationManagement() {
   const [removeConfirmed, setRemoveConfirmed] = useState(false);
   const [cancelConfirmed, setCancelConfirmed] = useState(false);
   const [removed, setRemoved] = useState(false);
+  const [listing, setListing] = useState<{
+    frequency: string;
+    consent: boolean;
+  } | null>(null);
+  const [wantListing, setWantListing] = useState(false);
+  const [fileRejected, setFileRejected] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -49,6 +55,30 @@ export function DonationManagement() {
     },
     [preview],
   );
+  useEffect(() => {
+    if (!credentials) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/donations/status?manage=1&id=${encodeURIComponent(credentials.id)}`,
+          { headers: { Authorization: `Bearer ${credentials.token}` } },
+        );
+        if (!response.ok) return;
+        const data = await response.json();
+        if (cancelled) return;
+        setListing({
+          frequency: String(data.frequency || ""),
+          consent: data.publicConsent === true,
+        });
+      } catch {
+        /* the rest of the page still works without this */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [credentials]);
 
   async function selectAvatar(candidate?: File) {
     if (!candidate) return;
@@ -66,9 +96,15 @@ export function DonationManagement() {
       setPreview(URL.createObjectURL(candidate));
       setRemoveAvatar(false);
       uploadedId.current = undefined;
+      setFileRejected(false);
       setMessage("");
     } catch {
-      setMessage("validation.avatar");
+      // Phones often hand over HEIC; say what to use instead of dropping the
+      // picture and submitting the rest as if nothing happened.
+      setFile(candidate);
+      setPreview("");
+      setFileRejected(true);
+      setMessage("details.avatarError");
     }
   }
   async function act(action: string) {
@@ -80,6 +116,14 @@ export function DonationManagement() {
       return;
     if (action === "update-public" && !name.trim()) {
       setMessage("validation.publicName");
+      return;
+    }
+    if (action === "opt-in-public" && !wantListing) {
+      setMessage("manage.consentRequired");
+      return;
+    }
+    if (fileRejected && !removeAvatar) {
+      setMessage("details.avatarError");
       return;
     }
     const payload = managementPayload(credentials, action, {
@@ -94,7 +138,7 @@ export function DonationManagement() {
     setBusy(true);
     setMessage("");
     try {
-      if (action === "update-public" && file) {
+      if ((action === "update-public" || action === "opt-in-public") && file) {
         uploadedId.current ??= await uploadRecognitionAvatar(credentials, file);
         if ("profile" in payload && payload.profile)
           payload.profile.avatarId = uploadedId.current;
@@ -105,7 +149,17 @@ export function DonationManagement() {
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(30000),
       });
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        // A refused action used to read as the same generic failure, so the
+        // donor could not tell consent from a broken page.
+        const detail = await response.json().catch(() => ({}));
+        const known: Record<string, string> = {
+          "Already listed": "manage.alreadyListed",
+          "Only a monthly gift can be listed": "manage.wallMonthlyOnly",
+          "Invalid avatar": "validation.avatar",
+        };
+        throw new Error(known[String(detail?.error)] || "ui.error");
+      }
       const result = await response.json();
       if (action === "portal") {
         const target = safeLink(result.url ?? "");
@@ -122,11 +176,14 @@ export function DonationManagement() {
             ? "manage.cancelRequested"
             : action === "remove-public"
               ? "manage.removeRequested"
-              : "manage.updateRequested",
+              : action === "opt-in-public"
+                ? "manage.optInRequested"
+                : "manage.updateRequested",
         );
       }
-    } catch {
-      setMessage("ui.error");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      setMessage(message.startsWith("ui.") || message.startsWith("manage.") || message.startsWith("validation.") ? message : "ui.error");
     } finally {
       setBusy(false);
     }
@@ -161,7 +218,9 @@ export function DonationManagement() {
               </div>
               <hr />
               <h3>{t("manage.profile")}</h3>
-              {removed ? (
+              {listing && listing.frequency !== "monthly" ? (
+                <p className="note">{t("manage.wallMonthlyOnly")}</p>
+              ) : removed ? (
                 <p className="note">{t("manage.removed")}</p>
               ) : (
                 <>
@@ -169,9 +228,28 @@ export function DonationManagement() {
                     className="stack"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      void act("update-public");
+                      void act(
+                        listing && !listing.consent
+                          ? "opt-in-public"
+                          : "update-public",
+                      );
                     }}
                   >
+                    {listing && !listing.consent && (
+                      <>
+                        <p className="note">{t("manage.optInNote")}</p>
+                        <label className="management-confirm">
+                          <input
+                            type="checkbox"
+                            checked={wantListing}
+                            onChange={(event) =>
+                              setWantListing(event.target.checked)
+                            }
+                          />
+                          <span>{t("manage.optInConsent")}</span>
+                        </label>
+                      </>
+                    )}
                     <label className="field">
                       <span className="label">{t("details.publicName")}</span>
                       <input
@@ -224,6 +302,11 @@ export function DonationManagement() {
                           : "validation.avatar",
                       )}
                     </p>
+                    {fileRejected && (
+                      <p className="note" role="alert">
+                        {t("details.avatarError")}
+                      </p>
+                    )}
                     <div className="ack-preview">
                       <small>{t("details.preview")}</small>
                       <SupporterCard
@@ -243,7 +326,9 @@ export function DonationManagement() {
                       disabled={busy}
                       type="submit"
                     >
-                      {t("manage.update")}
+                      {listing && !listing.consent
+                        ? t("manage.optIn")
+                        : t("manage.update")}
                     </button>
                   </form>
                   <p className="hint">{t("manage.review")}</p>

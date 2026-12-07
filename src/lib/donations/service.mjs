@@ -413,7 +413,67 @@ export async function manageDonation(
       );
     return { status: "cancellation_requested" };
   }
-  check(["remove-public", "update-public"].includes(action), "Invalid action");
+  check(
+    ["remove-public", "update-public", "opt-in-public"].includes(action),
+    "Invalid action",
+  );
+  // Consent given at checkout is one path in, not the only one. A donor who
+  // skipped the box can still ask to be listed later from the management page;
+  // the request is consent, and the profile enters review like any other.
+  if (action === "opt-in-public") {
+    check(d.frequency === "monthly", "Only a monthly gift can be listed", 409);
+    check(!d.public_consent, "Already listed", 409);
+    return transaction(async (db) => {
+      await db.query("SELECT id FROM donations WHERE id=$1 FOR UPDATE", [id]);
+      const name = text(profile?.name, 100, true),
+        url = safeUrl(profile?.url);
+      let avatarId = profile?.avatarId || null;
+      if (avatarId)
+        check(
+          (
+            await db.query(
+              "SELECT id FROM donation_avatars WHERE id=$1 AND donation_id=$2",
+              [avatarId, id],
+            )
+          ).rowCount,
+          "Invalid avatar",
+        );
+      const paidAt = (
+        await db.query("SELECT paid_at FROM donations WHERE id=$1 FOR UPDATE", [id])
+      ).rows[0]?.paid_at;
+      await db.query(
+        "UPDATE donations SET public_consent=true,updated_at=now() WHERE id=$1",
+        [id],
+      );
+      const existing = await db.query(
+        "SELECT id FROM donation_profiles WHERE donation_id=$1",
+        [id],
+      );
+      if (existing.rowCount)
+        await db.query(
+          "UPDATE donation_profiles SET name=$2,url=$3,avatar_id=$4,state=CASE WHEN $5 THEN 'pending' ELSE 'awaiting_payment' END,activity='active',updated_at=now() WHERE donation_id=$1",
+          [id, name, url, avatarId, !!paidAt],
+        );
+      else
+        await db.query(
+          "INSERT INTO donation_profiles(id,donation_id,name,url,kind,avatar_id,state) VALUES($1,$2,$3,$4,$5,$6,$7)",
+          [
+            randomUUID(),
+            id,
+            name,
+            url,
+            profile?.kind === "organization" ? "organization" : "person",
+            avatarId,
+            paidAt ? "pending" : "awaiting_payment",
+          ],
+        );
+      await db.query(
+        "INSERT INTO donation_audit(profile_id,actor,action) SELECT id,$2,$3 FROM donation_profiles WHERE donation_id=$1",
+        [id, `donor:${id}`, "grant-consent"],
+      );
+      return { status: "pending" };
+    });
+  }
   return transaction(async (db) => {
     await db.query("SELECT id FROM donations WHERE id=$1 FOR UPDATE", [id]);
     if (action === "remove-public") {
@@ -438,7 +498,14 @@ export async function manageDonation(
     );
     const name = text(profile?.name, 100, true),
       url = safeUrl(profile?.url);
-    let avatarId = profile?.avatarId || null;
+    // Three distinct meanings: no key keeps the current picture, `null` asks to
+    // remove it, an id replaces it. Treating a missing key as `null` wiped the
+    // avatar of a donor whose upload never reached the request.
+    const touchesAvatar =
+      profile !== undefined &&
+      profile !== null &&
+      Object.prototype.hasOwnProperty.call(profile, "avatarId");
+    const avatarId = touchesAvatar ? profile.avatarId || null : null;
     if (avatarId)
       check(
         (
@@ -456,8 +523,10 @@ export async function manageDonation(
       await db.query("SELECT paid_at FROM donations WHERE id=$1 FOR UPDATE", [id])
     ).rows[0]?.paid_at;
     await db.query(
-      "UPDATE donation_profiles SET name=$2,url=$3,avatar_id=$4,state=CASE WHEN $5 THEN 'pending' ELSE 'awaiting_payment' END,updated_at=now() WHERE donation_id=$1",
-      [id, name, url, avatarId, !!paidAt],
+      touchesAvatar
+        ? "UPDATE donation_profiles SET name=$2,url=$3,avatar_id=$4,state=CASE WHEN $5 THEN 'pending' ELSE 'awaiting_payment' END,updated_at=now() WHERE donation_id=$1"
+        : "UPDATE donation_profiles SET name=$2,url=$3,state=CASE WHEN $4 THEN 'pending' ELSE 'awaiting_payment' END,updated_at=now() WHERE donation_id=$1",
+      touchesAvatar ? [id, name, url, avatarId, !!paidAt] : [id, name, url, !!paidAt],
     );
     return { status: "pending" };
   });
