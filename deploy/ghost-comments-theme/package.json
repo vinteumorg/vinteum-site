@@ -1,0 +1,16 @@
+{
+  "name": "vinteum-comments-bridge",
+  "version": "1.0.0",
+  "description": "Native Ghost frontend for comments embedded in the Vinteum Next.js site",
+  "type": "module",
+  "keywords": ["ghost-theme"],
+  "card_assets": false,
+  "author": {"name": "Vinteum", "email": "contact@vinteum.org"},
+  "engines": {"ghost": ">=6.57.0"},
+  "config": {
+    "posts_per_page": 10,
+    "custom": {
+      "frontend_origin": {"type": "text", "default": "https://www.vinteum.org", "description": "Exact origin allowed to embed the discussion; no trailing path."}
+    }
+  }
+}

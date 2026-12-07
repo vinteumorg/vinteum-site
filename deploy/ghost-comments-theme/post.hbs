@@ -1,0 +1,30 @@
+{{!< default}}
+{{#post}}
+<main id="discussion" data-post-id="{{id}}" data-post-slug="{{slug}}">
+    <p class="publication">{{@site.title}} · Discussion</p>
+    <h1 class="article-title">{{title}}</h1>
+    <p id="bridge-status" role="status">Loading discussion…</p>
+    {{#if @member}}
+        <p class="account">Signed in{{#if @member.name}} as {{@member.name}}{{/if}} <button type="button" id="signout">Sign out</button></p>
+        <p>You can stop newsletter emails and keep commenting.</p>
+        <button type="button" id="unsubscribe">Stop newsletter emails</button>
+        <p id="newsletter-status" role="status"></p>
+    {{else}}
+        <section id="member-auth" hidden aria-labelledby="auth-title">
+            <h2 id="auth-title">Sign in to comment</h2>
+            <p id="auth-description">We will email you a secure sign-in link. Creating a free account also subscribes you to our newsletter. You can stop newsletter emails and keep commenting.</p>
+            <form id="auth-form">
+                <label for="auth-email">Email</label>
+                <input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254">
+                <div class="honeypot" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" tabindex="-1" autocomplete="off"></div>
+                <button type="submit" id="auth-submit">Send sign-in link</button>
+            </form>
+            <p id="auth-status" role="status"></p>
+            <button type="button" id="confirmed" hidden>I have confirmed my email · reload discussion</button>
+            <p><button type="button" id="auth-switch">Create a free account</button></p>
+        </section>
+    {{/if}}
+    <div id="native-comments">{{comments title="Discussion" mode="dark"}}</div>
+    <p class="back-link"><a id="article-link" target="_blank" rel="noopener noreferrer">Back to the article ↗</a></p>
+</main>
+{{/post}}
