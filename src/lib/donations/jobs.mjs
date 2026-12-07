@@ -38,7 +38,7 @@ const copy = {
     ],
     confirmation: [
       "Thank you — your donation to Vinteum is confirmed",
-      "Your {amount} donation is confirmed. Thank you.\n\nVinteum funds open-source Bitcoin developers in Brazil and Latin America: protocol work, audits, and the people who maintain the tools everyone builds on.\n\n{renewal}",
+      "Your {amount} donation is confirmed. Thank you.\n\nVinteum funds open-source Bitcoin developers in Brazil: protocol work, audits, and the people who maintain the tools everyone builds on.\n\n{renewal}",
     ],
     recognition: [
       "We received your request to appear as a supporter",
@@ -56,7 +56,7 @@ const copy = {
     ],
     confirmation: [
       "Obrigado — sua doação para a Vinteum foi confirmada",
-      "Sua doação de {amount} está confirmada. Obrigado.\n\nA Vinteum financia desenvolvedores de Bitcoin open source no Brasil e na América Latina: trabalho de protocolo, auditorias e as pessoas que mantêm as ferramentas em que todo mundo se apoia.\n\n{renewal}",
+      "Sua doação de {amount} está confirmada. Obrigado.\n\nA Vinteum financia desenvolvedores de Bitcoin open source no Brasil: trabalho de protocolo, auditorias e as pessoas que mantêm as ferramentas em que todo mundo se apoia.\n\n{renewal}",
     ],
     recognition: [
       "Recebemos seu pedido para aparecer como apoiador",
