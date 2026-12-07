@@ -13,6 +13,18 @@ export function displayCurrencies(
 ): Currency[] {
   return config?.currencies?.length ? config.currencies : ["USD", "BRL"];
 }
+/** Pix only exists for a one-off gift presented in BRL. */
+export function pixAvailable(
+  config: ProviderConfiguration | null,
+  currency: Currency,
+  frequency: Frequency,
+): boolean {
+  return (
+    providerAvailable(config, "stripe", currency, frequency) &&
+    currency === "BRL" &&
+    frequency === "once"
+  );
+}
 export function providerAvailable(
   config: ProviderConfiguration | null,
   provider: Provider,
@@ -257,11 +269,13 @@ export function checkoutPayload(
   locale: DonationLocale,
   provider: Provider,
   direct = false,
+  method?: "card" | "pix",
 ) {
   const currency = effectiveCurrency(draft, locale);
   const frequency = direct ? "once" : draft.frequency;
   return {
     provider,
+    ...(provider === "stripe" && method ? { method } : {}),
     frequency,
     currency,
     amount: draft.amount ?? DEFAULTS[currency][frequency],

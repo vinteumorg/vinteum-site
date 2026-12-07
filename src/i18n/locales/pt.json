@@ -892,7 +892,7 @@
     "pay": {
       "title": "Forma de pagamento",
       "card": "Cartão",
-      "cardSub": "Cartões e carteiras compatíveis, quando disponíveis",
+      "cardSub": "Cartão e carteiras compatíveis, quando disponíveis",
       "btc": "Bitcoin",
       "btcSub": "Lightning ou on-chain, você escolhe a seguir",
       "monthlyBtc": "Doações mensais em Bitcoin são pagas manualmente: você recebe um lembrete e uma nova cobrança todo mês.",
@@ -900,7 +900,9 @@
       "ctaMonthly": "Doar {amount}/mês",
       "disclaimer": "Seus dados nunca são publicados sem sua permissão. Os provedores de pagamento processam apenas o necessário para concluir a doação.",
       "cardPix": "Cartão ou Pix",
-      "cardPixSub": "Cartão, Pix e carteiras compatíveis, quando disponíveis"
+      "cardPixSub": "Cartão, Pix e carteiras compatíveis, quando disponíveis",
+      "pix": "Pix",
+      "pixSub": "Pague na hora pelo app do seu banco"
     },
     "sum": {
       "donation": "Doação",

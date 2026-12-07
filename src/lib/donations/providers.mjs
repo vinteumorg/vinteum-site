@@ -36,6 +36,8 @@ export async function stripeCreate(d, stripe) {
         ? { subscription_data: { metadata: { donationId: d.id } } }
         : { payment_intent_data: { metadata: { donationId: d.id } } }),
       locale: d.locale === "pt" ? "pt-BR" : "en",
+      // The donor picks the rail; Stripe shows only that one inside the form.
+      payment_method_types: [d.method === "pix" ? "pix" : "card"],
       redirect_on_completion: "never",
     },
     { idempotencyKey: `donation:${d.id}` },

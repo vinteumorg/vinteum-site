@@ -113,3 +113,41 @@ test("empty BTCPay plan JSON does not enable monthly checkout", () => {
   assert.equal(config(env).bitcoinMonthlyEnabled, false);
   assert.equal(config({ ...env, BTCPAY_MONTHLY_OFFERING_ID: "fixture" }).bitcoinMonthlyEnabled, true);
 });
+
+test("Pix is accepted only for a one-off gift in BRL and stays inside Stripe", () => {
+  const env = {
+    DONATIONS_ENABLED: "true",
+    DONATIONS_ALLOW_LIVE: "true",
+    DONATIONS_ORIGIN: "https://vinteum.org",
+    DONATIONS_TOKEN_SECRET: "x".repeat(40),
+    DATABASE_URL: "postgres://u:p@127.0.0.1:5432/db",
+    DONATIONS_DATABASE_URL: "postgres://u:p@127.0.0.1:5432/db",
+    STRIPE_SECRET_KEY: "sk_live_fixture",
+    STRIPE_PUBLISHABLE_KEY: "pk_live_fixture",
+    STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+    STRIPE_DONATION_CURRENCIES: "USD,BRL",
+  };
+  const cfg = config(env);
+  const base = {
+    provider: "stripe",
+    frequency: "once",
+    currency: "BRL",
+    amount: 5000,
+    email: "donor@example.org",
+    idempotencyKey: "b71a538a-613d-42f3-be10-dcec0876a8cd",
+  };
+  assert.equal(validateCheckout({ ...base, method: "pix" }, cfg).method, "pix");
+  assert.equal(validateCheckout(base, cfg).method, "card", "card is the default rail");
+  assert.throws(
+    () => validateCheckout({ ...base, method: "pix", currency: "USD" }, cfg),
+    /one-off gift in BRL/,
+  );
+  assert.throws(
+    () => validateCheckout({ ...base, method: "pix", frequency: "monthly" }, cfg),
+    /one-off gift in BRL/,
+  );
+  assert.throws(
+    () => validateCheckout({ ...base, method: "pix", provider: "btcpay" }, cfg),
+    /Invalid payment method/,
+  );
+});

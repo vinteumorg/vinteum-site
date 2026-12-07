@@ -68,6 +68,7 @@ export function frontendCheckout(body, request) {
   const recognition = body.publicRecognition;
   return {
     provider: body.provider,
+    ...(typeof body.method === "string" ? { method: body.method } : {}),
     frequency: body.frequency,
     currency: body.currency,
     amount: Math.round(body.amount * 100),

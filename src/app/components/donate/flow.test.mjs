@@ -130,3 +130,17 @@ test('BRL starts at 50 as a suggested one-off amount', async () => {
   assert.equal(DEFAULTS.BRL.monthly, 100);
 });
 
+
+test('Pix appears only for a one-off gift in BRL', async () => {
+  const { pixAvailable } = await import('./flow.ts');
+  const config = {
+    mode: 'live',
+    currencies: ['USD', 'BRL'],
+    stripe: { enabled: true, currencies: ['USD', 'BRL'] },
+    btcpay: { enabled: true, monthlyEnabled: true },
+  };
+  assert.equal(pixAvailable(config, 'BRL', 'once'), true);
+  assert.equal(pixAvailable(config, 'BRL', 'monthly'), false);
+  assert.equal(pixAvailable(config, 'USD', 'once'), false);
+  assert.equal(pixAvailable({ ...config, stripe: { enabled: false, currencies: [] } }, 'BRL', 'once'), false);
+});

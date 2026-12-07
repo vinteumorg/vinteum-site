@@ -900,7 +900,9 @@
       "ctaMonthly": "Donate {amount}/month",
       "disclaimer": "Your information is never made public without your permission. Payment providers process only what is needed to complete the donation.",
       "cardPix": "Card or Pix",
-      "cardPixSub": "Cards, Pix and compatible wallets, where available"
+      "cardPixSub": "Cards, Pix and compatible wallets, where available",
+      "pix": "Pix",
+      "pixSub": "Pay instantly from your bank app"
     },
     "sum": {
       "donation": "Donation",

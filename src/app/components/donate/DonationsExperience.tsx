@@ -23,6 +23,7 @@ import {
   validAvatar,
   displayCurrencies,
   providerAvailable,
+  pixAvailable,
   PRESETS,
   type DonationDraft,
   type Currency,
@@ -463,7 +464,7 @@ export function DonationsExperience() {
   useReveals(root);
   const [draft, setDraft] = useState(createDraft);
   const [screen, setScreen] = useState<Screen>("amount");
-  const [method, setMethod] = useState<Provider>("stripe");
+  const [rail, setRail] = useState<"card" | "pix" | "btcpay">("card");
   const [config, setConfig] = useState<Config | null>(null);
   const [configError, setConfigError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -698,14 +699,11 @@ export function DonationsExperience() {
       setError(problem);
       return;
     }
-    const provider = direct ? "btcpay" : method;
+    const provider: Provider = direct || rail === "btcpay" ? "btcpay" : "stripe";
+    const frequencyChoice = direct ? "once" : draft.frequency;
     if (
-      !providerAvailable(
-        config,
-        provider,
-        currency,
-        direct ? "once" : draft.frequency,
-      )
+      !providerAvailable(config, provider, currency, frequencyChoice) ||
+      (rail === "pix" && !pixAvailable(config, currency, frequencyChoice))
     ) {
       setError("ui.unavailable");
       return;
@@ -730,7 +728,13 @@ export function DonationsExperience() {
           "Idempotency-Key": key.current,
         },
         body: JSON.stringify(
-          checkoutPayload({ ...draft, amount }, locale, provider, direct),
+          checkoutPayload(
+            { ...draft, amount },
+            locale,
+            provider,
+            direct,
+            provider === "stripe" ? (rail === "pix" ? "pix" : "card") : undefined,
+          ),
         ),
         signal: AbortSignal.timeout(30000),
       });
@@ -904,6 +908,13 @@ export function DonationsExperience() {
   const titleParts = t("hero.title").split(/<\/?em>/);
   // Pix only exists for a one-off payment in BRL; card is the honest label otherwise.
   const pixPossible = currency === "BRL" && draft.frequency !== "monthly";
+  const rails: { id: "card" | "pix" | "btcpay"; icon: string; label: string; sub: string }[] = [
+    { id: "card", icon: "▤", label: "pay.card", sub: "pay.cardSub" },
+    ...(pixPossible
+      ? [{ id: "pix" as const, icon: "◈", label: "pay.pix", sub: "pay.pixSub" }]
+      : []),
+    { id: "btcpay", icon: "₿", label: "pay.btc", sub: "pay.btcSub" },
+  ];
   let body: ReactNode;
   if (screen === "amount")
     body = (
@@ -1124,45 +1135,38 @@ export function DonationsExperience() {
       <>
         <span className="label">{t("pay.title")}</span>
         <div className="methods" role="group" aria-label={t("pay.title")}>
-          {(["stripe", "btcpay"] as const).map((provider) => (
+          {rails.map((entry) => (
             <button
-              key={provider}
-              className={`method ${method === provider ? "active" : ""}`}
-              aria-pressed={method === provider}
+              key={entry.id}
+              className={`method ${rail === entry.id ? "active" : ""}`}
+              aria-pressed={rail === entry.id}
               onClick={() => {
-                if (provider !== method) key.current = "";
-                setMethod(provider);
+                if (entry.id !== rail) key.current = "";
+                setRail(entry.id);
               }}
             >
               <span className="ico" aria-hidden="true">
-                {provider === "stripe" ? "▤" : "₿"}
+                {entry.icon}
               </span>
               <span>
-                <b>
-                  {provider === "stripe"
-                    ? t(
-                        pixPossible
-                          ? "pay.cardPix"
-                          : "pay.card",
-                      )
-                    : t("pay.btc")}
-                </b>
-                <small>
-                  {provider === "stripe"
-                    ? t(pixPossible ? "pay.cardPixSub" : "pay.cardSub")
-                    : t("pay.btcSub")}
-                </small>
+                <b>{t(entry.label)}</b>
+                <small>{t(entry.sub)}</small>
               </span>
               <span className="radio" />
             </button>
           ))}
         </div>
-        {!providerAvailable(config, method, currency, draft.frequency) && (
+        {!providerAvailable(
+          config,
+          rail === "btcpay" ? "btcpay" : "stripe",
+          currency,
+          draft.frequency,
+        ) && (
           <p className="note" role="status">
             {t("ui.providerUnavailable")}
           </p>
         )}
-        {draft.frequency === "monthly" && method === "btcpay" && (
+        {draft.frequency === "monthly" && rail === "btcpay" && (
           <p className="note">{t("pay.monthlyBtc")}</p>
         )}
         <div className="panel-foot">
@@ -1179,7 +1183,12 @@ export function DonationsExperience() {
               className="btn btn-primary"
               disabled={
                 busy ||
-                !providerAvailable(config, method, currency, draft.frequency)
+                !providerAvailable(
+                  config,
+                  rail === "btcpay" ? "btcpay" : "stripe",
+                  currency,
+                  draft.frequency,
+                )
               }
               onClick={() => void pay()}
             >
